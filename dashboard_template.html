@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Northgate Cloud Services | VDR/VER Executive Dashboard</title>
+<script>
+/* ===================== CONFIG ===================== */
+const CONFIG = {
+  REQUIRED_DEADLINE: "2026-12-07", // FedRAMP migration deadline; due date for MUST and MUST NOT rules
+  INTERNAL_TARGET: "2027-01-01",   // internal target; due date for SHOULD, SHOULD NOT, and MAY rules
+  GRACE_PERIOD_END: "2027-03-07",  // end of FedRAMP's automatic grace period
+  AS_OF_DATE: "2026-12-09",        // snapshot date used as "today"; set to null to use the viewer's real date
+  TOOL_ANNUAL_COST: {},            // optional, e.g. {"Wiz": 0, "Paramify": 0, "Slack": 0}; empty hides the cost view
+  AUTHOR_CREDIT: "Built by Priority One Consulting" // shown in the footer; empty hides it
+};
+/* ================================================== */
+</script>
+<script>/*__VENDOR_SHEETJS__*/</script>
+<script>/*__VENDOR_CHARTJS__*/</script>
+<style>
+:root{
+  --navy:#0F2A47; --deep:#1B4F8C; --blue:#2F6FB5; --sky:#6FA3D8; --pale:#C9DDF2; --ice:#EDF3FA;
+  --charcoal:#1F2933; --slate:#52606D; --grey:#9AA5B1; --lgrey:#D9DEE4; --off:#F5F7FA; --white:#FFFFFF;
+  --radius:10px; --gap:20px;
+}
+*{box-sizing:border-box}
+html{font-size:15px}
+@media (min-width:1800px){html{font-size:16.5px}}
+@media (min-width:2400px){html{font-size:19px}}
+body{margin:0;background:var(--off);color:var(--charcoal);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:var(--deep)}
+button{font:inherit}
+h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em}
+.wrap{max-width:1880px;margin:0 auto;padding:0 32px}
+
+/* Header */
+header.top{background:var(--navy);background:linear-gradient(90deg,var(--navy) 0%,var(--deep) 55%,var(--blue) 100%);color:var(--white);border-bottom:4px solid var(--blue)}
+.top-inner{display:flex;flex-wrap:wrap;gap:20px 40px;justify-content:space-between;align-items:flex-end;padding:22px 0 20px}
+.eyebrow{font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;opacity:.85}
+header h1{font-size:1.75rem;margin:4px 0 4px}
+header .sub{font-size:.92rem;opacity:.9}
+.top-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+.stamp{font-size:.85rem}
+.stamp strong{font-weight:650}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px}
+.btn{border-radius:7px;padding:8px 14px;font-size:.9rem;font-weight:600;cursor:pointer;border:1px solid transparent;line-height:1.2}
+.btn-light{background:var(--white);color:var(--navy);border-color:var(--white)}
+.btn-light:hover{background:var(--pale)}
+.btn-outline-light{background:transparent;color:var(--white);border-color:rgba(255,255,255,.75)}
+.btn-outline-light:hover{background:var(--blue);border-color:var(--blue)}
+.btn-primary{background:var(--deep);color:var(--white)}
+.btn-primary:hover{background:var(--navy)}
+.btn-ghost{background:var(--white);color:var(--deep);border-color:var(--lgrey)}
+.btn-ghost:hover{background:var(--ice)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.hm-cell:focus-visible,summary:focus-visible,th button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.privacy{font-size:.78rem;opacity:.9}
+
+/* Messages */
+.msgs{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.msg{background:var(--white);border:1px solid var(--lgrey);border-left:5px solid var(--navy);border-radius:8px;padding:12px 16px;display:flex;gap:12px;align-items:flex-start;font-size:.95rem}
+.msg[hidden]{display:none}
+.msg .msg-body{flex:1}
+.msg.info{border-left-color:var(--blue);background:var(--ice)}
+.msg.critical{border-left-color:var(--navy);border-left-width:8px}
+.msg .x{background:none;border:none;color:var(--slate);cursor:pointer;font-size:1.2rem;line-height:1;padding:0 4px}
+.icon{display:inline-block;width:1em;height:1em;vertical-align:-.13em;fill:currentColor}
+
+/* Filters */
+.filters{position:sticky;top:0;z-index:20;background:rgba(245,247,250,.97);border-bottom:1px solid var(--lgrey);margin-top:18px;backdrop-filter:blur(4px)}
+.filter-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:12px 0 8px}
+.filter-row label{display:flex;flex-direction:column;font-size:.72rem;font-weight:650;color:var(--slate);text-transform:uppercase;letter-spacing:.05em;gap:3px}
+.filter-row select{font:inherit;font-size:.9rem;text-transform:none;letter-spacing:0;font-weight:400;color:var(--charcoal);background:var(--white);border:1px solid var(--grey);border-radius:6px;padding:6px 8px;min-width:130px;max-width:230px}
+.filter-row .spacer{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 10px;min-height:0;font-size:.85rem;align-items:center}
+.chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--blue);color:var(--white);border-radius:999px;padding:3px 6px 3px 12px;font-size:.82rem;border:none;cursor:pointer}
+.chip span.cx{display:inline-flex;width:18px;height:18px;align-items:center;justify-content:center;border-radius:50%;background:var(--navy);font-size:.8rem}
+.chips .chip-label{color:var(--slate);font-weight:600;margin-right:2px}
+
+/* Layout */
+main{padding:22px 0 10px}
+section.block{margin-bottom:34px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:0 0 14px;flex-wrap:wrap}
+.section-head h2{font-size:1.3rem;color:var(--navy)}
+.section-head p{margin:0;color:var(--slate);font-size:.92rem}
+.grid{display:grid;gap:var(--gap)}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(520px,1fr))}
+.card{background:var(--white);border:1px solid var(--lgrey);border-radius:var(--radius);padding:18px 20px;box-shadow:0 1px 2px rgba(15,42,71,.04);min-width:0}
+.card h3{font-size:1.02rem;color:var(--charcoal);margin-bottom:4px}
+.card .hint{color:var(--slate);font-size:.84rem;margin:0 0 14px}
+.full{grid-column:1/-1}
+
+/* Tiles */
+.tile{background:var(--ice);border:1px solid var(--pale);border-radius:var(--radius);padding:16px 18px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile .t-label{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--slate)}
+.tile .t-big{font-size:2.35rem;font-weight:700;color:var(--navy);line-height:1.1;letter-spacing:-.02em}
+.tile .t-big small{font-size:1rem;font-weight:600;color:var(--slate);letter-spacing:0}
+.tile .t-sub{font-size:.88rem;color:var(--charcoal)}
+.tile .t-muted{font-size:.84rem;color:var(--slate)}
+.tile .t-outcome{margin-top:4px;font-weight:650;font-size:.92rem;color:var(--charcoal);display:flex;gap:6px;align-items:center}
+.tile .split{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.tile .split div{background:var(--white);border:1px solid var(--pale);border-radius:8px;padding:6px 9px;flex:1;min-width:84px}
+.tile .split b{display:block;font-size:1.1rem;color:var(--navy);white-space:nowrap}
+.tile .split span{font-size:.8rem;color:var(--slate)}
+.ok-mark{display:inline-flex;align-items:center;justify-content:center;width:1.25em;height:1.25em;border-radius:50%;background:var(--deep);color:var(--white);font-size:.8em}
+
+/* Insights */
+.insights{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px 26px}
+.insights li{padding:10px 0 10px 16px;border-left:3px solid var(--blue);font-size:.98rem}
+.insights li b{color:var(--navy)}
+
+/* Stacked bars */
+.sbars{display:flex;flex-direction:column;gap:14px}
+.sbar-row{display:grid;grid-template-columns:minmax(120px,190px) 1fr 58px;gap:12px;align-items:center}
+.sbar-row .lbl{font-size:.9rem;font-weight:600;line-height:1.25}
+.sbar-row .lbl small{display:block;font-weight:400;color:var(--slate);font-size:.78rem}
+.sbar-row .pct{font-weight:700;color:var(--navy);text-align:right;font-size:1.02rem}
+.sbar{display:flex;height:28px;border-radius:6px;overflow:hidden;background:var(--off);border:1px solid var(--lgrey)}
+.sbar .seg{display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:650;white-space:nowrap;overflow:hidden;min-width:0}
+.sbar-cap{grid-column:2/4;font-size:.78rem;color:var(--slate);margin-top:-8px}
+.sbar-empty{font-size:.84rem;color:var(--slate);font-style:italic}
+.seg.impl,.st-impl{background:var(--deep);color:var(--white)}
+.seg.prog,.st-prog{background:var(--sky);color:var(--charcoal)}
+.seg.plan,.st-plan{background:var(--lgrey);color:var(--charcoal);box-shadow:inset 0 0 0 1px var(--grey)}
+.seg.other,.st-other{background:var(--pale);color:var(--charcoal);box-shadow:inset 0 0 0 1px var(--grey)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;color:var(--slate);margin:0 0 14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.force-group{border-top:1px solid var(--lgrey);padding-top:10px;margin-top:10px}
+.force-group:first-of-type{border-top:none;padding-top:0;margin-top:0}
+.force-group .fg-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.86rem;margin-bottom:8px}
+.force-group .fg-head b{color:var(--navy);font-size:.92rem}
+.force-group .fg-head span{color:var(--slate)}
+
+/* Force badges */
+.fb{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:4px;line-height:1.5;white-space:nowrap;vertical-align:1px}
+.fb-req{background:var(--navy);color:var(--white);border:1px solid var(--navy)}
+.fb-rec{background:var(--white);color:var(--slate);border:1px solid var(--slate)}
+.fb-opt{background:transparent;color:var(--slate);border:1px solid transparent;padding-left:2px;padding-right:2px}
+.tag{display:inline-block;font-size:.68rem;font-weight:600;color:var(--slate);background:var(--ice);border:1px solid var(--pale);border-radius:4px;padding:0 5px;line-height:1.5;white-space:nowrap}
+.overdue{display:inline-flex;align-items:center;gap:4px;color:var(--charcoal);font-weight:700;white-space:nowrap}
+
+/* Heatmap */
+.hm{display:flex;flex-direction:column;gap:18px}
+.hm-rs{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px 26px}
+.hm-rs-title{grid-column:1/-1;font-size:.86rem;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--lgrey);padding-bottom:4px}
+.hm-group h4{font-size:.86rem;color:var(--charcoal);margin-bottom:6px;font-weight:650}
+.hm-group h4 span{color:var(--slate);font-weight:400}
+.hm-cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.hm-cell{border:none;border-radius:7px;padding:7px 7px 6px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:5px;min-height:58px;transition:transform .08s}
+.hm-cell:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(15,42,71,.18)}
+.hm-cell .hm-id{font-size:.76rem;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.hm-cell .hm-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.hm-cell .bw{background:var(--white);border-radius:4px;display:inline-flex;padding:1px}
+.hm-cell .hm-st{font-size:.72rem;font-weight:600}
+.hm-cell .warn{display:inline-flex;align-items:center;background:var(--white);color:var(--charcoal);border-radius:4px;padding:0 3px;font-size:.7rem;font-weight:700}
+
+/* Tooltip & side panel */
+#tooltip{position:fixed;z-index:60;max-width:420px;background:var(--white);border:1px solid var(--grey);border-radius:8px;box-shadow:0 8px 24px rgba(15,42,71,.18);padding:12px 14px;font-size:.84rem;pointer-events:none}
+#tooltip[hidden]{display:none}
+.detail h4{font-size:1rem;color:var(--navy);margin:0 0 2px}
+.detail .d-id{font-size:.8rem;color:var(--slate);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.detail dl{display:grid;grid-template-columns:118px 1fr;gap:4px 10px;margin:0}
+.detail dt{color:var(--slate);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.detail dd{margin:0}
+.detail .stmt{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--lgrey)}
+.st-pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:1px 9px;font-size:.8rem;font-weight:650}
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--white);border-left:1px solid var(--lgrey);box-shadow:-8px 0 30px rgba(15,42,71,.15);z-index:70;overflow:auto;padding:22px 24px;transform:translateX(105%);transition:transform .18s ease}
+#panel.open{transform:none}
+#panel .p-close{position:absolute;top:12px;right:12px}
+#panel .detail h4{font-size:1.25rem;padding-right:40px}
+#panel .detail dl{grid-template-columns:130px 1fr;gap:8px 12px;font-size:.92rem}
+
+/* Burn-up */
+.chart-box{position:relative;height:330px}
+.chart-box.short{height:280px}
+.note{font-size:.82rem;color:var(--slate);margin:8px 0 0}
+.note b{color:var(--charcoal)}
+
+/* Tables */
+.table-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.table-tools input{font:inherit;font-size:.9rem;padding:7px 10px;border:1px solid var(--grey);border-radius:6px;min-width:260px}
+.table-tools .count{color:var(--slate);font-size:.86rem;margin-right:auto}
+.tbl-wrap{overflow:auto;border:1px solid var(--lgrey);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th{background:var(--ice);color:var(--charcoal);text-align:left;font-weight:650;position:sticky;top:0;z-index:1;white-space:nowrap}
+th,td{padding:7px 8px;border-bottom:1px solid var(--lgrey);vertical-align:top}
+th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center}
+th .arrow{color:var(--slate);font-size:.75rem}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--off)}
+td.nowrap{white-space:nowrap}
+td.blk{min-width:200px;max-width:340px}
+.empty-row td{text-align:center;color:var(--slate);font-style:italic;cursor:default}
+
+/* Tool ROI */
+.tool-tile{border-top:5px solid var(--navy)}
+.tool-tile .tt-name{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.05rem}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px}
+.tt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.tt-stats div{background:var(--ice);border-radius:8px;padding:8px 10px}
+.tt-stats b{display:block;font-size:1.55rem;color:var(--navy);line-height:1.15}
+.tt-stats span{font-size:.78rem;color:var(--slate)}
+.lost-card{border:2px solid var(--navy)}
+.lost-card .lc-head{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--slate)}
+.lost-card .lc-big{font-size:2.5rem;font-weight:750;color:var(--navy);line-height:1.1;margin-top:6px}
+.lost-card .lc-big small{font-size:1rem;color:var(--slate);font-weight:600}
+.lost-card .lc-line{font-size:.92rem;margin:2px 0}
+.lc-split{display:flex;gap:8px;margin:10px 0}
+.lc-split div{flex:1;background:var(--ice);border-radius:8px;padding:6px 10px;font-size:.82rem;color:var(--slate)}
+.lc-split b{display:block;color:var(--navy);font-size:1.15rem}
+.ba{display:flex;flex-direction:column;gap:7px;margin:12px 0 6px}
+.ba-row{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;font-size:.8rem}
+.ba-row .ba-lbl{font-weight:650}
+.ba-bars{display:flex;flex-direction:column;gap:3px}
+.ba-track{height:16px;background:var(--off);border:1px solid var(--lgrey);border-radius:4px;position:relative;overflow:hidden}
+.ba-fill{height:100%;display:flex;align-items:center;padding-left:6px;font-size:.72rem;font-weight:650;white-space:nowrap}
+.ba-fill.before{background:var(--pale);color:var(--charcoal)}
+.ba-fill.after{background:var(--navy);color:var(--white)}
+.ba-fill.after.thin{color:var(--charcoal);background:var(--navy)}
+.ba-out{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding-left:6px;font-size:.72rem;font-weight:650;color:var(--charcoal)}
+details.aff{margin-top:10px;border-top:1px solid var(--lgrey);padding-top:8px}
+details.aff summary{cursor:pointer;font-weight:650;color:var(--deep);font-size:.9rem}
+details.aff h5{margin:10px 0 4px;font-size:.82rem;color:var(--slate);text-transform:uppercase;letter-spacing:.05em}
+details.aff table{font-size:.8rem}
+details.aff tbody tr{cursor:default}
+.matrix td.num{text-align:center;font-weight:700;min-width:64px;cursor:default}
+.matrix tbody tr{cursor:default}
+.matrix tbody tr:hover td{background:inherit}
+.matrix th.c{text-align:center;white-space:normal;min-width:90px}
+.matrix td.rl{white-space:nowrap}
+.matrix td.tot{text-align:center;font-weight:700;color:var(--navy);background:var(--off)}
+.mx-tag{font-size:.7rem;color:var(--slate);display:block}
+
+/* Footer */
+footer{border-top:1px solid var(--lgrey);margin-top:20px;padding:18px 0 40px;font-size:.86rem;color:var(--slate)}
+details.notes{background:var(--white);border:1px solid var(--lgrey);border-radius:var(--radius);padding:14px 18px;margin-bottom:16px;color:var(--charcoal)}
+details.notes > summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:1rem}
+.notes h4{margin:16px 0 6px;font-size:.9rem;color:var(--navy)}
+.notes ul{margin:0;padding-left:20px}
+.notes li{margin:3px 0}
+.notes .sev{font-weight:700}
+.notes table{font-size:.8rem;max-width:720px}
+.notes tbody tr{cursor:default}
+.disclaimer{color:var(--charcoal)}
+
+/* Drop overlay */
+#drop{position:fixed;inset:0;background:rgba(15,42,71,.82);color:var(--white);display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;z-index:90;border:6px dashed var(--pale)}
+#drop[hidden]{display:none}
+.print-only{display:none}
+
+@media (max-width:900px){
+  .wrap{padding:0 16px}
+  .top-meta{align-items:flex-start;text-align:left}
+  .actions{justify-content:flex-start}
+  .g2,.g3,.hm-rs{grid-template-columns:1fr}
+}
+
+@media print{
+  @page{size:landscape;margin:9mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html{font-size:11px}
+  body{background:var(--white)}
+  .no-print,#panel,#tooltip,#drop,.filters .filter-row,.table-tools input,.table-tools button,#loadBanner,#errorBox{display:none !important}
+  .filters{position:static;background:none;border:none;margin-top:8px}
+  .print-only{display:block}
+  .wrap{max-width:none;padding:0}
+  header.top{border-radius:0}
+  .card,.tile,section.block .section-head,.lost-card,.hm-group{break-inside:avoid}
+  section.block{break-inside:auto}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .tiles{grid-template-columns:repeat(5,1fr)}
+  .hm-rs{grid-template-columns:1fr 1fr}
+  .tbl-wrap{overflow:visible;border:none}
+  th{position:static}
+  .card{box-shadow:none}
+  .chart-box{height:auto}
+  .chart-box canvas{width:100% !important;height:auto !important}
+  details.notes:not([open]){display:none}
+  .page-break{break-before:page}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand">
+      <div class="eyebrow">Northgate Cloud Services &middot; FedRAMP 2026</div>
+      <h1>VDR / VER Executive Dashboard</h1>
+      <div class="sub">Vulnerability Detection and Response (VDR) and Vulnerability Evaluation and Reporting (VER) implementation</div>
+    </div>
+    <div class="top-meta">
+      <div class="stamp" id="snapshotStamp"></div>
+      <div class="stamp" id="updatedStamp"></div>
+      <div class="actions no-print">
+        <button type="button" class="btn btn-light" id="btnLoad">Load spreadsheet</button>
+        <button type="button" class="btn btn-outline-light" id="btnSave">Save updated dashboard</button>
+        <button type="button" class="btn btn-outline-light" id="btnPrint">Export to PDF</button>
+        <input type="file" id="fileInput" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      </div>
+      <div class="privacy no-print">Your spreadsheet is read inside this browser and is never uploaded. You can also drag a .xlsx file onto the page.</div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="msgs">
+    <div class="msg" id="errorBox" role="alert" hidden><div class="msg-body" id="errorText"></div><button type="button" class="x no-print" aria-label="Dismiss" data-dismiss="errorBox">&times;</button></div>
+    <div class="msg info" id="loadBanner" role="status" hidden><div class="msg-body" id="loadBannerText"></div><button type="button" class="x no-print" aria-label="Dismiss" data-dismiss="loadBanner">&times;</button></div>
+    <div class="msg critical" id="requiredAlert" role="alert" hidden><div class="msg-body" id="requiredAlertText"></div></div>
+  </div>
+</div>
+
+<nav class="filters" id="filterBar" aria-label="Filters">
+  <div class="wrap">
+    <div class="filter-row">
+      <label>Ruleset<select data-filter="ruleset"></select></label>
+      <label>Rule group<select data-filter="group"></select></label>
+      <label>Force<select data-filter="force"></select></label>
+      <label>Status<select data-filter="status"></select></label>
+      <label>Domain<select data-filter="domain"></select></label>
+      <label>Tool<select data-filter="tool"></select></label>
+      <label>Contributor<select data-filter="contributor"></select></label>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-ghost" id="btnReset">Reset</button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="block" aria-labelledby="h-headline">
+    <div class="section-head"><h2 id="h-headline">Where we stand</h2><p id="scopeNote"></p></div>
+    <div class="grid tiles" id="tiles"></div>
+  </section>
+
+  <section class="block" aria-labelledby="h-insights">
+    <div class="card">
+      <div class="section-head" style="margin-bottom:8px"><h2 id="h-insights" style="font-size:1.1rem">Key insights</h2><p id="insightScope"></p></div>
+      <ul class="insights" id="insights"></ul>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="h-status">
+    <div class="section-head"><h2 id="h-status">Implementation status</h2><p>Required rules were due December 7, 2026; recommended and optional rules are due by the internal target.</p></div>
+    <div class="legend" id="statusLegend"></div>
+    <div class="grid g3 status-row">
+      <div class="card"><h3>Status by ruleset</h3><p class="hint">Share of rules in each status.</p><div class="sbars" id="rulesetBars"></div></div>
+      <div class="card"><h3>Status by force</h3><p class="hint">Required (MUST, MUST NOT), Recommended (SHOULD, SHOULD NOT), Optional (MAY).</p><div id="forceBars"></div></div>
+      <div class="card"><h3>Status by rule group</h3><p class="hint">Where the open rules cluster.</p><div class="sbars" id="groupBars"></div></div>
+      <div class="card full"><h3>Rule-by-rule heatmap</h3><p class="hint">One cell per rule, colored by status. Badges show force (M = MUST, MN = MUST NOT, S = SHOULD, SN = SHOULD NOT, MAY). Hover for details; click to open the side panel.</p><div class="hm" id="heatmap"></div></div>
+      <div class="card full"><h3>Burn-up trend</h3><p class="hint">Percent of rules implemented over time, against the FedRAMP deadline, the internal target, and the end of the grace period.</p><div class="chart-box"><canvas id="burnup" aria-label="Burn-up chart of percent implemented over time" role="img"></canvas></div><div id="burnupNotes"></div></div>
+      <div class="card full page-break">
+        <h3>Gap table: rules not yet implemented</h3>
+        <p class="hint">Sorted by due date, required rules first. Click a column to sort; click a row for details.</p>
+        <div class="table-tools">
+          <span class="count" id="gapCount"></span>
+          <input type="search" id="gapSearch" placeholder="Search the gap table" aria-label="Search the gap table">
+          <button type="button" class="btn btn-ghost" id="btnCsv">Download CSV</button>
+        </div>
+        <div class="tbl-wrap"><table id="gapTable"><thead></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block page-break" aria-labelledby="h-tools">
+    <div class="section-head"><h2 id="h-tools">Tool ROI: what the tools cover and what we lose without them</h2><p>A rule that lists several tools needs all of them; removing any one leaves that rule unsatisfied.</p></div>
+    <div class="grid g3" id="toolTiles"></div>
+    <h3 style="margin:24px 0 10px;color:var(--navy);font-size:1.1rem">Coverage lost without each tool</h3>
+    <div class="grid g3" id="lostCards"></div>
+    <div class="grid g2" style="margin-top:var(--gap)">
+      <div class="card"><h3>Rules covered per tool, by ruleset</h3><p class="hint" id="toolBarsHint">Solid bars = VDR, outlined bars = VER.</p><div class="chart-box short"><canvas id="toolBars" role="img" aria-label="Rules covered per tool by ruleset"></canvas></div></div>
+      <div class="card"><h3>Implementation rate per tool</h3><p class="hint">Status of the rules each tool supports, so it is clear which tool the remaining work depends on.</p><div class="sbars" id="toolImpl"></div></div>
+      <div class="card full"><h3>Tool combination &times; rule group</h3><p class="hint">Rows are the tool combinations found in the data. Single-tool rows are single points of dependency; multi-tool rows are joint dependencies (every listed tool is needed).</p><div class="tbl-wrap"><table class="matrix" id="matrix"></table></div></div>
+      <div class="card full" id="costCard" hidden><h3>Cost per rule covered</h3><p class="hint">From TOOL_ANNUAL_COST in the dashboard configuration.</p><div class="tbl-wrap"><table id="costTable"></table></div></div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <details class="notes" id="dataNotes"><summary>Data notes: cleaning steps, flagged issues, and reconciliation checks</summary><div id="dataNotesBody"></div></details>
+  <div class="disclaimer" id="disclaimer"></div>
+</footer>
+
+<aside id="panel" aria-hidden="true" aria-label="Rule details"><button type="button" class="btn btn-ghost p-close" id="panelClose" aria-label="Close details">&times;</button><div id="panelBody"></div></aside>
+<div id="tooltip" role="tooltip" hidden></div>
+<div id="drop" hidden>Drop the .xlsx file to load it</div>
+
+<script id="ng-workbook" type="application/octet-stream">__WORKBOOK_B64__</script>
+<script id="ng-meta" type="application/json">__META_JSON__</script>
+<script id="ng-history" type="application/json">__HISTORY_JSON__</script>
+
+<script>
+'use strict';
+const PRISTINE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+/* ---------- Constants ---------- */
+const SHEET_NAME = 'Master combined';
+const EXPECTED_HEADERS = ['Phase', 'Control ID', 'Domain', 'Control Name', 'Key Implementation Focus', 'Owner', 'Contributor(s)', 'Tool'];
+const FORCE_ORDER = ['MUST', 'MUST NOT', 'SHOULD', 'SHOULD NOT', 'MAY'];
+const FORCE_MATCH_ORDER = ['MUST NOT', 'MUST', 'SHOULD NOT', 'SHOULD', 'MAY'];
+const FORCE_NS = 'Force not stated';
+const FORCE_SHORT = { 'MUST': 'M', 'MUST NOT': 'MN', 'SHOULD': 'S', 'SHOULD NOT': 'SN', 'MAY': 'MAY', [FORCE_NS]: '?' };
+const LEVEL_OF = { 'MUST': 'Required', 'MUST NOT': 'Required', 'SHOULD': 'Recommended', 'SHOULD NOT': 'Recommended', 'MAY': 'Optional', [FORCE_NS]: 'Recommended' };
+const LEVELS = ['Required', 'Recommended', 'Optional'];
+const GROUP_NAMES = { 'VDR-CSO': 'VDR General Responsibilities', 'VDR-TFR': 'VDR Timeframes', 'VER-EVA': 'VER Evaluation', 'VER-RPT': 'VER Reporting', 'VER-TFR': 'VER Timeframes' };
+const PATH_TAGS = { 'VDR-TFR-MVF': 'Rev5 only', 'VDR-TFR-MVX': '20x only' };
+const DEFAULT_PATH_TAG = 'Rev5 and 20x';
+const CORE_STATUSES = ['Implemented', 'In Progress', 'Planned'];
+const PHASE_KEYS = { implemented: 'Implemented', inprogress: 'In Progress', planned: 'Planned' };
+const KNOWN_TOOLS = ['Wiz', 'Paramify', 'Slack'];
+const TOOL_COLORS = { Wiz: '#0F2A47', Paramify: '#2F6FB5', Slack: '#9AA5B1' };
+const EXTRA_TOOL_COLORS = ['#52606D', '#6FA3D8', '#C9DDF2', '#1B4F8C'];
+const NO_TOOL = 'No tool listed';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const ICON_WARN = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2zm0 4.2L19.6 19H4.4L12 6.2zM11 10v5h2v-5h-2zm0 6v2h2v-2h-2z"/></svg>';
+const STATUS_ICON = { 'Implemented': '\u2713', 'In Progress': '\u25D0', 'Planned': '\u25CB' };
+
+/* ---------- Utilities ---------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const pad2 = n => String(n).padStart(2, '0');
+const isIsoDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
+function isoToDay(iso) { const [y, m, d] = iso.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86400000); }
+function dayToIso(n) { return new Date(n * 86400000).toISOString().slice(0, 10); }
+function realTodayIso() { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+function todayIso() { return isIsoDate(CONFIG.AS_OF_DATE) ? CONFIG.AS_OF_DATE : realTodayIso(); }
+function daysUntil(iso) { return isoToDay(iso) - isoToDay(todayIso()); }
+function fmtLong(iso) { const [y, m, d] = iso.split('-').map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; }
+function fmtShort(iso) { const [, m, d] = iso.split('-').map(Number); return `${MONTHS[m - 1].slice(0, 3)} ${d}`; }
+function fmtDateTime(ts) {
+  const d = new Date(ts);
+  if (isNaN(d)) return '';
+  let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}, ${h}:${pad2(d.getMinutes())} ${ap}`;
+}
+const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
+const dayWord = n => plural(n, 'day');
+const pct = (n, d) => d ? Math.round((n / d) * 100) : 0;
+const pctTxt = (n, d) => d ? `${pct(n, d)}%` : '\u2013';
+function countBy(arr, fn) { const o = {}; arr.forEach(x => { const k = fn(x); o[k] = (o[k] || 0) + 1; }); return o; }
+function listJoin(items) { if (items.length <= 1) return items.join(''); if (items.length === 2) return items.join(' and '); return items.slice(0, -1).join(', ') + ', and ' + items[items.length - 1]; }
+function statusClass(s) { return s === 'Implemented' ? 'impl' : s === 'In Progress' ? 'prog' : s === 'Planned' ? 'plan' : 'other'; }
+function statusIcon(s) { return STATUS_ICON[s] || '\u2022'; }
+function forceBadge(force, short) {
+  const label = short ? FORCE_SHORT[force] : (force === FORCE_NS ? 'Force not stated' : force);
+  const cls = (force === 'MUST' || force === 'MUST NOT') ? 'fb-req' : (force === 'SHOULD' || force === 'SHOULD NOT') ? 'fb-rec' : 'fb-opt';
+  return `<span class="fb ${cls}" title="${esc(force)}">${esc(label)}</span>`;
+}
+function statusPill(s) { return `<span class="st-pill st-${statusClass(s)}">${statusIcon(s)} ${esc(s)}</span>`; }
+const overdueHtml = () => `<span class="overdue">${ICON_WARN} Overdue</span>`;
+function daysRemainingText(r) {
+  if (!r.isOpen) return '\u2014';
+  const d = r.daysRemaining;
+  if (d > 0) return `${dayWord(d)} left`;
+  if (d === 0) return 'Due today';
+  return `${dayWord(-d)} overdue`;
+}
+function toolColor(model, t) { return TOOL_COLORS[t] || EXTRA_TOOL_COLORS[(model.tools.indexOf(t)) % EXTRA_TOOL_COLORS.length]; }
+
+/* ---------- Data pipeline: parse, clean, flag ---------- */
+function headerKey(h) {
+  let k = String(h == null ? '' : h).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (k === 'contributor') k = 'contributors';
+  if (k === 'tools') k = 'tool';
+  return k;
+}
+
+function buildModel(wb, filename) {
+  const cleaning = [];
+  const flags = [];
+  const tally = {};
+  const bump = (k, n = 1) => { tally[k] = (tally[k] || 0) + n; };
+
+  // Sheet
+  let sheetName = wb.SheetNames.find(n => n === SHEET_NAME);
+  if (!sheetName) {
+    sheetName = wb.SheetNames.find(n => n.trim().toLowerCase().replace(/\s+/g, ' ') === SHEET_NAME.toLowerCase());
+    if (sheetName) cleaning.push(`Sheet "${sheetName}" was matched to "${SHEET_NAME}" after ignoring case and extra spaces.`);
+  }
+  if (!sheetName) {
+    return { ok: false, error: `This workbook has no sheet named "${SHEET_NAME}". Sheets found: ${wb.SheetNames.map(n => `"${n}"`).join(', ') || 'none'}. Rename the sheet that holds the combined rule list to "${SHEET_NAME}" and load it again.` };
+  }
+  const ws = wb.Sheets[sheetName];
+  if (!ws || !ws['!ref']) return { ok: false, error: `The "${SHEET_NAME}" sheet is empty.` };
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, blankrows: true });
+  if (ws['!merges'] && ws['!merges'].length) {
+    flags.push({ sev: 'info', text: `The sheet contains ${plural(ws['!merges'].length, 'merged cell range')}; only the top-left value of each merged range is read.` });
+  }
+
+  // Header row (tolerates offset header rows)
+  const wanted = EXPECTED_HEADERS.map(headerKey);
+  let headerIdx = -1, best = 0;
+  for (let i = 0; i < Math.min(rows.length, 25); i++) {
+    const keys = rows[i].map(headerKey);
+    const hits = wanted.filter(w => keys.includes(w)).length;
+    if (hits > best) { best = hits; headerIdx = i; }
+    if (hits === wanted.length) break;
+  }
+  if (headerIdx < 0 || best < 2) {
+    return { ok: false, error: `The "${SHEET_NAME}" sheet does not have the expected header row. Expected columns: ${EXPECTED_HEADERS.join(', ')}.` };
+  }
+  const hdr = rows[headerIdx].map(headerKey);
+  const missing = EXPECTED_HEADERS.filter((h, i) => !hdr.includes(wanted[i]));
+  if (missing.length) {
+    return { ok: false, error: `The "${SHEET_NAME}" sheet is missing ${missing.length === 1 ? 'this column' : 'these columns'}: ${missing.join(', ')}. Expected columns: ${EXPECTED_HEADERS.join(', ')}.` };
+  }
+  const col = {};
+  EXPECTED_HEADERS.forEach((h, i) => { col[h] = hdr.indexOf(wanted[i]); });
+  const headerRowNum = range.s.r + headerIdx + 1;
+  if (headerIdx > 0) cleaning.push(`Header row found on sheet row ${headerRowNum}; ${plural(headerIdx, 'row')} above it ignored.`);
+  EXPECTED_HEADERS.forEach((h, i) => {
+    const raw = String(rows[headerIdx][col[h]]).trim();
+    if (raw !== h) cleaning.push(`Column "${raw}" matched to expected header "${h}".`);
+  });
+  if (hdr.filter((k, i) => wanted.includes(k) && hdr.indexOf(k) !== i).length) {
+    flags.push({ sev: 'warning', text: 'Some expected headers appear more than once; the first occurrence of each was used.' });
+  }
+
+  const cleanText = (v, multiline) => {
+    let s = String(v == null ? '' : v);
+    if (/\r/.test(s)) { bump('linebreaks'); s = s.replace(/\r\n?/g, '\n'); }
+    if (/[\u00A0\u2007\u202F\t]/.test(s)) { bump('nbsp'); s = s.replace(/[\u00A0\u2007\u202F\t]/g, ' '); }
+    const t = multiline
+      ? s.split('\n').map(l => l.replace(/ {2,}/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+      : s.replace(/\s+/g, ' ').trim();
+    if (t !== s) bump('whitespace');
+    return t;
+  };
+
+  const domainCanon = {}, contribCanon = {}, toolCanon = {};
+  KNOWN_TOOLS.forEach(t => { toolCanon[t.toLowerCase()] = t; });
+  const canon = (map, v, tallyKey) => {
+    const k = v.toLowerCase();
+    if (!map[k]) map[k] = v;
+    else if (map[k] !== v) bump(tallyKey);
+    return map[k];
+  };
+
+  const rules = [];
+  const today = todayIso();
+  for (let i = headerIdx + 1; i < rows.length; i++) {
+    const row = rows[i];
+    const rowNum = range.s.r + i + 1;
+    const get = (h, ml) => cleanText(row[col[h]], ml);
+    const rec = {};
+    EXPECTED_HEADERS.forEach(h => { rec[h] = get(h, h === 'Key Implementation Focus'); });
+    if (EXPECTED_HEADERS.every(h => rec[h] === '')) { bump('blankRows'); continue; }
+    bump('dataRows');
+
+    const r = { row: rowNum };
+    // Control ID
+    let id = rec['Control ID'];
+    const idNorm = id.toUpperCase().replace(/[\u2010-\u2015]/g, '-').replace(/\s*-\s*/g, '-').replace(/\s+/g, '');
+    if (idNorm !== id) { bump('idNormalized'); }
+    id = idNorm;
+    if (!id) { id = `(row ${rowNum})`; flags.push({ sev: 'warning', text: `Sheet row ${rowNum} has no Control ID.` }); }
+    r.id = id;
+    const parts = id.split('-');
+    r.validId = /^[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+$/.test(id);
+    if (!r.validId && rec['Control ID']) flags.push({ sev: 'warning', text: `Control ID "${rec['Control ID']}" (row ${rowNum}) does not match the RULESET-GROUP-RULE format.` });
+    r.ruleset = parts[0] || 'Unknown';
+    r.groupCode = parts.length >= 2 ? parts.slice(0, 2).join('-') : r.ruleset;
+    r.groupName = GROUP_NAMES[r.groupCode] || r.groupCode;
+    r.pathTag = PATH_TAGS[id] || DEFAULT_PATH_TAG;
+
+    // Status
+    const rawPhase = rec['Phase'];
+    const pk = rawPhase.toLowerCase().replace(/[^a-z]/g, '');
+    if (!rawPhase) {
+      r.status = 'Phase not stated';
+      flags.push({ sev: 'warning', text: `${id} has a blank Phase; it is treated as open and shown as "Phase not stated".` });
+    } else if (PHASE_KEYS[pk]) {
+      r.status = PHASE_KEYS[pk];
+      if (rawPhase !== r.status) bump('phaseVariant');
+    } else {
+      r.status = rawPhase;
+      flags.push({ sev: 'warning', text: `${id} has Phase "${rawPhase}", which is not Implemented, In Progress, or Planned; it is treated as open and shown with its own label.` });
+    }
+    r.isOpen = r.status !== 'Implemented';
+
+    // Text fields
+    r.name = rec['Control Name'];
+    r.owner = rec['Owner'];
+    r.domain = rec['Domain'] ? canon(domainCanon, rec['Domain'], 'domainVariant') : '(blank)';
+
+    // Key Implementation Focus
+    const focus = rec['Key Implementation Focus'];
+    const lines = focus.split('\n');
+    let forceIdx = -1, forceRaw = null, blockerIdx = -1;
+    lines.forEach((l, j) => {
+      if (forceIdx < 0) { const m = l.match(/^\s*force\s*:\s*(.*)$/i); if (m) { forceIdx = j; forceRaw = m[1].trim(); } }
+      if (blockerIdx < 0 && /^\s*blocker\s*:/i.test(l)) blockerIdx = j;
+    });
+    let force = FORCE_NS;
+    if (forceRaw !== null) {
+      const v = forceRaw.toUpperCase().replace(/\s+/g, ' ').replace(/[.;,:]+$/, '').trim();
+      const hit = FORCE_MATCH_ORDER.find(f => v === f || v.startsWith(f + ' ') || v.startsWith(f + '('));
+      if (hit) {
+        force = hit;
+        if (forceRaw !== hit) bump(v === hit ? 'forceCase' : 'forceExtra');
+        if (v !== hit) flags.push({ sev: 'info', text: `${id}: Force "${forceRaw}" was read as ${hit}.` });
+      } else {
+        flags.push({ sev: 'warning', text: `${id}: Force value "${forceRaw}" is not recognized; shown as "${FORCE_NS}" and given the internal-target due date.` });
+      }
+    } else {
+      flags.push({ sev: 'warning', text: `${id} has no "Force:" line; shown as "${FORCE_NS}" and given the internal-target due date.` });
+    }
+    r.force = force;
+    r.level = LEVEL_OF[force];
+    const stmtEnd = forceIdx >= 0 ? forceIdx : (blockerIdx >= 0 ? blockerIdx : lines.length);
+    r.statement = lines.slice(0, stmtEnd).join('\n').trim();
+    r.blocker = '';
+    if (blockerIdx >= 0) {
+      const bl = [lines[blockerIdx].replace(/^\s*blocker\s*:\s*/i, '')];
+      for (let j = blockerIdx + 1; j < lines.length; j++) { if (/^\s*(force|blocker)\s*:/i.test(lines[j])) break; bl.push(lines[j]); }
+      r.blocker = bl.join(' ').replace(/\s+/g, ' ').trim();
+    }
+    if (r.isOpen && !r.blocker) flags.push({ sev: 'warning', text: `${id} is ${r.status} but has no "Blocker:" line.` });
+
+    // Tools
+    const rawTools = rec['Tool'];
+    const toolList = [];
+    if (rawTools) {
+      rawTools.split(',').map(s => s.trim()).filter(Boolean).forEach(t => {
+        if (t.toLowerCase() === 'jira') { flags.push({ sev: 'info', text: `${id} lists Jira in the Tool column; Jira is the ticketing system and is not counted as a tool.` }); return; }
+        const c = canon(toolCanon, t, 'toolVariant');
+        if (!toolList.includes(c)) toolList.push(c); else bump('toolDupe');
+      });
+      if (rawTools.includes(',')) bump('multiTool');
+    } else {
+      flags.push({ sev: 'warning', text: `${id} has a blank Tool cell; it is shown as "${NO_TOOL}".` });
+    }
+    r.tools = toolList;
+
+    // Contributors
+    const contribs = [];
+    if (rec['Contributor(s)']) {
+      rec['Contributor(s)'].split(',').map(s => s.trim()).filter(Boolean).forEach(c => {
+        const cc = canon(contribCanon, c, 'contribVariant');
+        if (!contribs.includes(cc)) contribs.push(cc);
+      });
+      if (rec['Contributor(s)'].includes(',')) bump('multiContrib');
+    }
+    r.contributors = contribs;
+
+    // Dates
+    r.due = r.level === 'Required' ? CONFIG.REQUIRED_DEADLINE : CONFIG.INTERNAL_TARGET;
+    r.daysRemaining = isoToDay(r.due) - isoToDay(today);
+    r.overdue = r.isOpen && r.daysRemaining < 0;
+    rules.push(r);
+  }
+
+  if (!rules.length) return { ok: false, error: `The "${SHEET_NAME}" sheet has headers but no rule rows.` };
+
+  // Global orderings
+  const tools = [];
+  KNOWN_TOOLS.forEach(t => { if (rules.some(r => r.tools.includes(t))) tools.push(t); });
+  rules.forEach(r => r.tools.forEach(t => { if (!tools.includes(t)) tools.push(t); }));
+  rules.forEach(r => {
+    r.tools.sort((a, b) => tools.indexOf(a) - tools.indexOf(b));
+    r.toolCombo = r.tools.length ? r.tools.join(', ') : NO_TOOL;
+  });
+  const uniq = arr => arr.filter((v, i) => arr.indexOf(v) === i);
+  const rulesets = uniq(rules.map(r => r.ruleset)).sort((a, b) => (['VDR', 'VER'].indexOf(a) + 1 || 99) - (['VDR', 'VER'].indexOf(b) + 1 || 99) || a.localeCompare(b));
+  const groups = uniq(rules.map(r => r.groupCode)).sort((a, b) => {
+    const ka = Object.keys(GROUP_NAMES).indexOf(a), kb = Object.keys(GROUP_NAMES).indexOf(b);
+    return (ka < 0 ? 99 : ka) - (kb < 0 ? 99 : kb) || a.localeCompare(b);
+  }).map(code => ({ code, name: GROUP_NAMES[code] || code, ruleset: code.split('-')[0] }));
+  const statuses = CORE_STATUSES.concat(uniq(rules.map(r => r.status)).filter(s => !CORE_STATUSES.includes(s)));
+  const forces = FORCE_ORDER.concat(rules.some(r => r.force === FORCE_NS) ? [FORCE_NS] : []);
+  const domains = uniq(rules.map(r => r.domain)).sort();
+  const contributors = uniq(rules.flatMap(r => r.contributors)).sort((a, b) => a.localeCompare(b));
+  const combos = uniq(rules.map(r => r.toolCombo)).sort((a, b) => {
+    const na = a === NO_TOOL ? 99 : a.split(', ').length, nb = b === NO_TOOL ? 99 : b.split(', ').length;
+    if (na !== nb) return na - nb;
+    const ia = a.split(', ').map(t => tools.indexOf(t)).join('.'), ib = b.split(', ').map(t => tools.indexOf(t)).join('.');
+    return ia < ib ? -1 : ia > ib ? 1 : 0;
+  });
+
+  // Rule-level flags
+  const idCounts = countBy(rules, r => r.id);
+  Object.keys(idCounts).filter(k => idCounts[k] > 1).forEach(k => {
+    flags.push({ sev: 'warning', text: `Control ID ${k} appears ${idCounts[k]} times (rows ${rules.filter(r => r.id === k).map(r => r.row).join(', ')}). Every row is counted.` });
+  });
+  groups.filter(g => !GROUP_NAMES[g.code]).forEach(g => flags.push({ sev: 'info', text: `Rule group code "${g.code}" has no display name, so the raw code is shown.` }));
+  rulesets.filter(s => s !== 'VDR' && s !== 'VER').forEach(s => flags.push({ sev: 'warning', text: `Ruleset "${s}" is neither VDR nor VER; it is shown separately and is not in the trend history.` }));
+  rules.filter(r => r.level === 'Required' && r.isOpen).forEach(r => {
+    flags.unshift({ sev: 'critical', text: `${r.id} (${r.force}) is ${r.status}. Required rules were due ${fmtLong(CONFIG.REQUIRED_DEADLINE)}${r.overdue ? `; it is ${dayWord(-r.daysRemaining)} overdue` : ''}.` });
+  });
+
+  // Cleaning log
+  cleaning.unshift(`Read sheet "${sheetName}" from ${filename}: ${plural(rules.length, 'rule row')} below the header on row ${headerRowNum}. Other sheets were ignored.`);
+  cleaning.push('Columns were matched by header name, not position.');
+  cleaning.push('Trimmed leading and trailing spaces in every cell and collapsed repeated spaces in single-line fields.' + (tally.whitespace ? ` Changed ${plural(tally.whitespace, 'cell')}.` : ' No cells needed it.'));
+  cleaning.push('Normalized line breaks inside Key Implementation Focus to a single style.' + (tally.linebreaks ? ` Changed ${plural(tally.linebreaks, 'cell')}.` : ' No cells needed it.'));
+  if (tally.nbsp) cleaning.push(`Replaced non-breaking spaces or tabs in ${plural(tally.nbsp, 'cell')}.`);
+  cleaning.push(`Skipped ${plural(tally.blankRows || 0, 'blank row')}.`);
+  cleaning.push('Phase matched to Implemented, In Progress, or Planned ignoring case and spacing.' + (tally.phaseVariant ? ` Standardized ${plural(tally.phaseVariant, 'value')}.` : ' No variants found.'));
+  if (tally.idNormalized) cleaning.push(`Standardized case or spacing in ${plural(tally.idNormalized, 'Control ID')}.`);
+  cleaning.push('Force parsed from the "Force:" line (case-insensitive; MUST NOT tested before MUST and SHOULD NOT before SHOULD).' + (tally.forceCase ? ` Standardized case in ${plural(tally.forceCase, 'value')}.` : ''));
+  cleaning.push('Statement, Force, and Blocker split into separate fields; the combined cell is not displayed.');
+  cleaning.push(`Split comma-separated Tool cells (${plural(tally.multiTool || 0, 'rule')} list several tools) and Contributor(s) cells (${plural(tally.multiContrib || 0, 'rule')} list several groups).`);
+  if (tally.toolVariant) cleaning.push(`Standardized case in ${plural(tally.toolVariant, 'tool name')}.`);
+  if (tally.contribVariant) cleaning.push(`Standardized case in ${plural(tally.contribVariant, 'contributor name')}.`);
+  if (tally.domainVariant) cleaning.push(`Standardized case in ${plural(tally.domainVariant, 'Domain value')}.`);
+  if (tally.toolDupe) cleaning.push(`Removed ${plural(tally.toolDupe, 'repeated tool')} within a single cell.`);
+  cleaning.push(`Tools found in the Tool column: ${tools.join(', ') || 'none'}. Jira is mentioned in statements as the ticketing system and is not counted as a tool.`);
+
+  const model = { filename, sheetName, rowsRead: tally.dataRows || 0, rules, tools, rulesets, groups, statuses, forces, domains, contributors, combos, flags, cleaning };
+  model.checks = reconcile(model);
+  return { ok: true, model };
+}
+
+/* ---------- Metrics ---------- */
+function statusCounts(rules) { return countBy(rules, r => r.status); }
+function toolStats(rules, tool) {
+  const covered = rules.filter(r => r.tools.includes(tool));
+  const sole = covered.filter(r => r.tools.length === 1);
+  const joint = covered.filter(r => r.tools.length > 1);
+  const lost = sole.concat(joint);
+  return {
+    tool, covered, sole, joint, lost,
+    lostRequired: lost.filter(r => r.level === 'Required'),
+    lostImplemented: lost.filter(r => r.status === 'Implemented'),
+    implemented: covered.filter(r => r.status === 'Implemented').length
+  };
+}
+
+function reconcile(model) {
+  const R = model.rules, N = R.length;
+  const checks = [];
+  const add = (name, pass, detail) => checks.push({ name, pass, detail });
+  add('Headline total equals non-blank rule rows in the sheet', N === model.rowsRead, `${N} rules counted; ${model.rowsRead} non-blank rows below the header`);
+  const byRs = model.rulesets.map(s => R.filter(r => r.ruleset === s).length);
+  add(`${model.rulesets.join(' + ')} equals overall total`, byRs.reduce((a, b) => a + b, 0) === N, `${model.rulesets.map((s, i) => `${s} ${byRs[i]}`).join(' + ')} = ${byRs.reduce((a, b) => a + b, 0)} of ${N}`);
+  model.rulesets.forEach(s => {
+    const g = model.groups.filter(x => x.ruleset === s).map(x => R.filter(r => r.groupCode === x.code).length);
+    const t = R.filter(r => r.ruleset === s).length;
+    add(`${s} rule groups sum to ${s} total`, g.reduce((a, b) => a + b, 0) === t, `${g.join(' + ')} = ${g.reduce((a, b) => a + b, 0)} of ${t}`);
+  });
+  const fc = model.forces.map(f => R.filter(r => r.force === f).length);
+  add('Force counts sum to overall total', fc.reduce((a, b) => a + b, 0) === N, model.forces.map((f, i) => `${f} ${fc[i]}`).join(', '));
+  const lv = LEVELS.map(l => R.filter(r => r.level === l).length);
+  const lvFromForce = LEVELS.map(l => model.forces.filter(f => LEVEL_OF[f] === l).reduce((a, f) => a + R.filter(r => r.force === f).length, 0));
+  add('Required + Recommended + Optional match the force counts', lv.every((v, i) => v === lvFromForce[i]) && lv.reduce((a, b) => a + b, 0) === N, LEVELS.map((l, i) => `${l} ${lv[i]}`).join(', '));
+  const sc = model.statuses.map(s => R.filter(r => r.status === s).length);
+  add(`${model.statuses.join(' + ')} equals total rules`, sc.reduce((a, b) => a + b, 0) === N, model.statuses.map((s, i) => `${s} ${sc[i]}`).join(', '));
+  const cc = model.combos.map(c => R.filter(r => r.toolCombo === c).length);
+  add('Tool combination counts sum to total rules', cc.reduce((a, b) => a + b, 0) === N, model.combos.map((c, i) => `${c}: ${cc[i]}`).join('; '));
+  model.tools.forEach(t => {
+    const s = toolStats(R, t);
+    add(`Coverage lost without ${t} equals sole + joint`, s.lost.length === s.sole.length + s.joint.length && s.lost.length === s.covered.length, `${s.sole.length} sole + ${s.joint.length} joint = ${s.lost.length}`);
+  });
+  const notForce = R.filter(r => r.force === 'MUST NOT' || r.force === 'SHOULD NOT');
+  add('"MUST NOT" and "SHOULD NOT" rules kept distinct from MUST and SHOULD', notForce.every(r => /\bNOT\b/.test(r.force)), notForce.map(r => `${r.id} = ${r.force}`).join(', ') || 'none in data');
+  return checks;
+}
+
+function snapshotOf(model) {
+  const R = model.rules;
+  const c = (f) => R.filter(f).length;
+  return {
+    vdr_implemented: c(r => r.ruleset === 'VDR' && r.status === 'Implemented'), vdr_total: c(r => r.ruleset === 'VDR'),
+    ver_implemented: c(r => r.ruleset === 'VER' && r.status === 'Implemented'), ver_total: c(r => r.ruleset === 'VER'),
+    required_implemented: c(r => r.level === 'Required' && r.status === 'Implemented'), required_total: c(r => r.level === 'Required')
+  };
+}
+
+/* ---------- State ---------- */
+const state = {
+  model: null, workbookB64: '', meta: {}, history: { snapshots: [], workbookSnapshotDate: null },
+  filters: { ruleset: '', group: '', force: '', status: '', domain: '', tool: '', contributor: '' },
+  gapSort: null, gapSearch: '', charts: {}, configNotes: []
+};
+const FILTER_LABELS = { ruleset: 'Ruleset', group: 'Rule group', force: 'Force', status: 'Status', domain: 'Domain', tool: 'Tool', contributor: 'Contributor' };
+const FORCE_PICKS = { '@required': 'Required (MUST, MUST NOT)', '@recopt': 'Recommended and optional (SHOULD, SHOULD NOT, MAY)' };
+
+function filterRules(rules) {
+  const f = state.filters;
+  return rules.filter(r =>
+    (!f.ruleset || r.ruleset === f.ruleset) &&
+    (!f.group || r.groupCode === f.group) &&
+    (!f.force || (f.force === '@required' ? r.level === 'Required' : f.force === '@recopt' ? r.level !== 'Required' : r.force === f.force)) &&
+    (!f.status || r.status === f.status) &&
+    (!f.domain || r.domain === f.domain) &&
+    (!f.tool || (f.tool === NO_TOOL ? !r.tools.length : r.tools.includes(f.tool))) &&
+    (!f.contributor || r.contributors.includes(f.contributor))
+  );
+}
+const filtersActive = () => Object.values(state.filters).some(Boolean);
+function filterValueLabel(k, v) {
+  if (k === 'group') { const g = state.model.groups.find(x => x.code === v); return g ? g.name : v; }
+  if (k === 'force') return FORCE_PICKS[v] || v;
+  return v;
+}
+
+/* ---------- Rendering ---------- */
+function renderAll() {
+  const model = state.model;
+  const rules = filterRules(model.rules);
+  hideTooltip();
+  renderStamps();
+  renderRequiredAlert();
+  renderChips();
+  renderTiles(rules);
+  renderInsights(rules);
+  renderStatusLegend();
+  renderRulesetBars(rules);
+  renderForceBars(rules);
+  renderGroupBars(rules);
+  renderHeatmap(rules);
+  renderBurnup();
+  renderGapTable(rules);
+  renderToolTiles(rules);
+  renderLost(rules);
+  renderToolBars(rules);
+  renderToolImpl(rules);
+  renderMatrix(rules);
+  renderCost(rules);
+  renderDataNotes();
+  renderFooter();
+  $('#scopeNote').textContent = filtersActive() ? `Showing ${rules.length} of ${model.rules.length} rules (filtered).` : `All ${model.rules.length} applicable rules.`;
+}
+
+function renderStamps() {
+  const asOf = isIsoDate(CONFIG.AS_OF_DATE);
+  $('#snapshotStamp').innerHTML = asOf ? `<strong>Snapshot as of ${esc(fmtLong(CONFIG.AS_OF_DATE))}</strong>` : `Today: <strong>${esc(fmtLong(todayIso()))}</strong>`;
+  const m = state.meta || {};
+  $('#updatedStamp').innerHTML = `Last updated: <strong>${esc(m.filename || state.model.filename)}</strong>${m.updated ? ' &middot; ' + esc(fmtDateTime(m.updated)) : ''}`;
+}
+
+function renderRequiredAlert() {
+  const open = state.model.rules.filter(r => r.level === 'Required' && r.isOpen);
+  const box = $('#requiredAlert');
+  if (!open.length) { box.hidden = true; return; }
+  const passed = daysUntil(CONFIG.REQUIRED_DEADLINE) < 0;
+  box.hidden = false;
+  $('#requiredAlertText').innerHTML = `<strong>${ICON_WARN} ${plural(open.length, 'required rule')} (MUST or MUST NOT) ${open.length === 1 ? 'is' : 'are'} not implemented${passed ? ' and overdue' : ''}.</strong> Required rules were due ${esc(fmtLong(CONFIG.REQUIRED_DEADLINE))}: ` +
+    open.map(r => `${esc(r.id)} ${esc(r.name)} (${esc(r.force)}, ${esc(r.status)})`).join('; ') + '.';
+}
+
+function renderChips() {
+  const el = $('#chips');
+  const active = Object.keys(state.filters).filter(k => state.filters[k]);
+  if (!active.length) { el.innerHTML = ''; return; }
+  el.innerHTML = '<span class="chip-label">Active filters:</span>' + active.map(k =>
+    `<button type="button" class="chip" data-chip="${k}" aria-label="Remove filter ${esc(FILTER_LABELS[k])}">${esc(FILTER_LABELS[k])}: ${esc(filterValueLabel(k, state.filters[k]))} <span class="cx" aria-hidden="true">&times;</span></button>`).join('');
+}
+
+function buildFilterOptions() {
+  const m = state.model;
+  const opts = {
+    ruleset: m.rulesets.map(s => [s, s]),
+    group: m.groups.map(g => [g.code, g.name]),
+    status: m.statuses.filter(s => m.rules.some(r => r.status === s)).map(s => [s, s]),
+    domain: m.domains.map(d => [d, d]),
+    tool: m.tools.map(t => [t, t]).concat(m.rules.some(r => !r.tools.length) ? [[NO_TOOL, NO_TOOL]] : []),
+    contributor: m.contributors.map(c => [c, c])
+  };
+  Object.keys(opts).forEach(k => {
+    $(`select[data-filter="${k}"]`).innerHTML = '<option value="">All</option>' + opts[k].map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+  });
+  $('select[data-filter="force"]').innerHTML = '<option value="">All</option>' +
+    `<optgroup label="Quick picks">${Object.keys(FORCE_PICKS).map(k => `<option value="${k}">${esc(FORCE_PICKS[k])}</option>`).join('')}</optgroup>` +
+    `<optgroup label="Force">${m.forces.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('')}</optgroup>`;
+  syncFilterControls();
+}
+function syncFilterControls() { Object.keys(state.filters).forEach(k => { $(`select[data-filter="${k}"]`).value = state.filters[k]; }); }
+
+function renderTiles(rules) {
+  const req = rules.filter(r => r.level === 'Required');
+  const reqImpl = req.filter(r => r.status === 'Implemented').length;
+  const rem = rules.filter(r => r.level !== 'Required');
+  const remImpl = rem.filter(r => r.status === 'Implemented').length;
+  const impl = rules.filter(r => r.status === 'Implemented').length;
+  const open = rules.filter(r => r.isOpen);
+  const overdue = open.filter(r => r.overdue);
+  const dReq = daysUntil(CONFIG.REQUIRED_DEADLINE), dInt = daysUntil(CONFIG.INTERNAL_TARGET), dGrace = daysUntil(CONFIG.GRACE_PERIOD_END);
+  const when = d => d > 0 ? `${dayWord(d)} left` : d === 0 ? 'Due today' : `${dayWord(-d)} ago`;
+  const check = '<span class="ok-mark" aria-hidden="true">\u2713</span>';
+  const t = [];
+
+  // Required
+  let reqOutcome;
+  const reqOpen = req.length - reqImpl;
+  if (!req.length) reqOutcome = '<span class="t-muted">No required rules in the current filter</span>';
+  else if (reqOpen === 0) reqOutcome = `${check} ${dReq < 0 ? 'Deadline met' : 'All implemented ahead of the deadline'}`;
+  else reqOutcome = `${dReq < 0 ? ICON_WARN : ''} ${plural(reqOpen, 'rule')} open &middot; ${dReq < 0 ? `${dayWord(-dReq)} overdue` : dReq === 0 ? 'due today' : `${dayWord(dReq)} remaining`}`;
+  t.push(`<div class="tile"><div class="t-label">Required rules (MUST and MUST NOT)</div>
+    <div class="t-big">${req.length ? `${reqImpl} <small>of ${req.length} implemented</small>` : '\u2014'}</div>
+    <div class="t-muted">Deadline ${esc(fmtLong(CONFIG.REQUIRED_DEADLINE))} &middot; ${when(dReq)}</div>
+    <div class="t-outcome">${reqOutcome}</div></div>`);
+
+  // Remaining
+  const remOpen = rem.length - remImpl;
+  const remOverdue = rem.filter(r => r.overdue).length;
+  let remOutcome;
+  if (!rem.length) remOutcome = '<span class="t-muted">No recommended or optional rules in the current filter</span>';
+  else if (remOpen === 0) remOutcome = `${check} ${dInt < 0 ? 'Target met' : 'All implemented ahead of target'}`;
+  else if (dInt < 0) remOutcome = `${ICON_WARN} Target passed &middot; ${plural(remOverdue, 'rule')} overdue`;
+  else remOutcome = `${plural(remOpen, 'rule')} to go &middot; ${dInt === 0 ? 'due today' : `${dayWord(dInt)} left`}`;
+  t.push(`<div class="tile"><div class="t-label">Remaining rules (SHOULD, SHOULD NOT, MAY)</div>
+    <div class="t-big">${rem.length ? `${remImpl} <small>of ${rem.length} implemented</small>` : '\u2014'}</div>
+    <div class="t-muted">Internal target ${esc(fmtLong(CONFIG.INTERNAL_TARGET))} &middot; ${when(dInt)}</div>
+    <div class="t-outcome">${remOutcome}</div></div>`);
+
+  // Overall
+  const rsSplit = state.model.rulesets.map(s => {
+    const rr = rules.filter(r => r.ruleset === s); const ii = rr.filter(r => r.status === 'Implemented').length;
+    return `<div><b>${s} ${pctTxt(ii, rr.length)}</b><span>${ii} of ${plural(rr.length, 'rule')}</span></div>`;
+  }).join('');
+  t.push(`<div class="tile"><div class="t-label">Overall implementation (VDR + VER)</div>
+    <div class="t-big">${pctTxt(impl, rules.length)}</div>
+    <div class="t-sub">${impl} of ${plural(rules.length, 'rule')} implemented</div>
+    <div class="split">${rsSplit}</div></div>`);
+
+  // Open gaps
+  const sc = statusCounts(open);
+  const openSplit = state.model.statuses.filter(s => s !== 'Implemented' && (sc[s] || CORE_STATUSES.includes(s))).map(s => `${sc[s] || 0} ${esc(s)}`).join(' &middot; ');
+  t.push(`<div class="tile"><div class="t-label">Open gaps</div>
+    <div class="t-big">${open.length} <small>${open.length === 1 ? 'rule' : 'rules'} not implemented</small></div>
+    <div class="t-sub">${openSplit}</div>
+    <div class="t-outcome">${overdue.length ? `${ICON_WARN} ${overdue.length} Overdue` : `<span class="t-muted">None overdue</span>`}</div></div>`);
+
+  // Grace
+  t.push(`<div class="tile"><div class="t-label">FedRAMP grace period ends</div>
+    <div class="t-big">${dGrace >= 0 ? `${dGrace} <small>${dGrace === 1 ? 'day' : 'days'} left</small>` : `<small>Ended ${dayWord(-dGrace)} ago</small>`}</div>
+    <div class="t-muted">${esc(fmtLong(CONFIG.GRACE_PERIOD_END))}</div>
+    <div class="t-outcome t-muted" style="font-weight:400">Automatic grace period after the ${esc(fmtShort(CONFIG.REQUIRED_DEADLINE))} migration deadline</div></div>`);
+  $('#tiles').innerHTML = t.join('');
+}
+
+function renderInsights(rules) {
+  const out = [];
+  const total = rules.length;
+  $('#insightScope').textContent = filtersActive() ? 'Based on the current filters' : `Computed from ${state.meta.filename || state.model.filename}`;
+  if (!total) { $('#insights').innerHTML = '<li>No rules match the current filters.</li>'; return; }
+  const req = rules.filter(r => r.level === 'Required');
+  const reqImpl = req.filter(r => r.status === 'Implemented').length;
+  const open = rules.filter(r => r.isOpen);
+  const dReq = daysUntil(CONFIG.REQUIRED_DEADLINE), dInt = daysUntil(CONFIG.INTERNAL_TARGET);
+  const reqLong = fmtLong(CONFIG.REQUIRED_DEADLINE), intLong = fmtLong(CONFIG.INTERNAL_TARGET);
+
+  if (req.length) {
+    const ro = req.length - reqImpl;
+    if (ro === 0) out.push(`<b>${reqImpl} of ${req.length}</b> required (MUST and MUST NOT) ${req.length === 1 ? 'rule is' : 'rules are'} implemented, so the ${reqLong} deadline ${dReq < 0 ? 'was met' : 'is already met'}.`);
+    else out.push(`<b>${ro} of ${req.length}</b> required (MUST and MUST NOT) rules are not implemented${dReq < 0 ? `, so the ${reqLong} deadline was missed for ${ro === 1 ? 'that rule' : 'those rules'}` : `, with ${dayWord(dReq)} left before the ${reqLong} deadline`}.`);
+  }
+  if (!open.length) out.push(`<b>All ${total}</b> rules in view are implemented.`);
+  else {
+    const sc = statusCounts(open);
+    const parts = state.model.statuses.filter(s => sc[s]).map(s => `${sc[s]} ${s.toLowerCase()}`);
+    if (dInt > 0) out.push(`<b>${open.length}</b> ${open.length === 1 ? 'rule remains' : 'rules remain'} open (${parts.join(', ')}), with ${dayWord(dInt)} left before the ${intLong} internal target.`);
+    else if (dInt === 0) out.push(`<b>${open.length}</b> ${open.length === 1 ? 'rule remains' : 'rules remain'} open (${parts.join(', ')}) on the day of the ${intLong} internal target.`);
+    else out.push(`<b>${open.length}</b> ${open.length === 1 ? 'rule remains' : 'rules remain'} open and the ${intLong} internal target passed ${dayWord(-dInt)} ago, so ${open.filter(r => r.overdue).length} ${open.filter(r => r.overdue).length === 1 ? 'is' : 'are'} overdue.`);
+    if (dInt > 0) {
+      const weeks = dInt / 7;
+      const rate = open.length / weeks;
+      out.push(`<b>${rate.toFixed(1)} rules per week</b> must be implemented to reach 100% by ${intLong} (${plural(open.length, 'open rule')} in ${weeks.toFixed(1)} weeks).`);
+    }
+  }
+  const ts = state.model.tools.map(t => toolStats(rules, t)).filter(s => s.covered.length).sort((a, b) => b.lost.length - a.lost.length);
+  if (ts.length) {
+    const top = ts[0];
+    const others = ts.slice(1).map(s => `${s.tool} ${s.lost.length}`);
+    out.push(`<b>${top.lost.length} of ${total} rules (${pctTxt(top.lost.length, total)})</b>, including ${plural(top.lostRequired.length, 'required rule')}, would no longer be satisfied without ${esc(top.tool)}${others.length ? `; the figure is ${listJoin(others)} for the other tools` : ''}.`);
+  }
+  if (open.length) {
+    const withBlk = open.filter(r => r.blocker);
+    const themes = state.model.tools.map(t => ({ t, n: withBlk.filter(r => new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(r.blocker)).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
+    if (themes.length) {
+      const topN = themes[0].n; const tops = themes.filter(x => x.n === topN).map(x => x.t);
+      out.push(`<b>${topN} of ${open.length}</b> open rules have a blocker that mentions ${esc(listJoin(tops))}, the most common blocker theme${tops.length > 1 ? 's' : ''}.`);
+    }
+    const byG = state.model.groups.map(g => ({ g, n: open.filter(r => r.groupCode === g.code).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
+    if (byG.length) {
+      const topN = byG[0].n; const tops = byG.filter(x => x.n === topN).map(x => x.g.name);
+      out.push(`<b>${topN} of ${open.length}</b> open rules sit in ${esc(listJoin(tops))}, ${tops.length > 1 ? 'tied for the most' : 'more than any other rule group'}.`);
+    }
+    const byC = state.model.contributors.map(c => ({ c, n: open.filter(r => r.contributors.includes(c)).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
+    if (byC.length) {
+      const topN = byC[0].n; const tops = byC.filter(x => x.n === topN).map(x => x.c);
+      out.push(`<b>${topN} of ${open.length}</b> open rules involve ${esc(listJoin(tops))}, more than any other contributor group.`);
+    }
+  }
+  $('#insights').innerHTML = out.slice(0, 6).map(s => `<li>${s}</li>`).join('');
+}
+
+function renderStatusLegend() {
+  $('#statusLegend').innerHTML = state.model.statuses.map(s => `<span><i class="st-${statusClass(s)}"></i>${statusIcon(s)} ${esc(s)}</span>`).join('') +
+    `<span>${ICON_WARN} Overdue (open past its due date)</span><span>${forceBadge('MUST')} ${forceBadge('SHOULD')} ${forceBadge('MAY')} force badges</span>`;
+}
+
+function stackBar(label, sub, rules) {
+  const n = rules.length;
+  if (!n) return `<div class="sbar-row"><div class="lbl">${label}${sub ? `<small>${sub}</small>` : ''}</div><div class="sbar-empty">No rules in the current filter</div><div></div></div>`;
+  const sc = statusCounts(rules);
+  const impl = sc['Implemented'] || 0;
+  const segs = state.model.statuses.filter(s => sc[s]).map(s => {
+    const p = sc[s] / n * 100;
+    const txt = p >= 7 ? `${sc[s]}` : '';
+    return `<div class="seg ${statusClass(s)}" style="flex:${sc[s]} 1 0" title="${esc(s)}: ${sc[s]} of ${n} (${Math.round(p)}%)">${txt}</div>`;
+  }).join('');
+  const cap = state.model.statuses.filter(s => sc[s] || CORE_STATUSES.includes(s)).map(s => `${statusIcon(s)} ${sc[s] || 0} ${esc(s)}`).join(' \u00B7 ');
+  const od = rules.filter(r => r.overdue).length;
+  return `<div class="sbar-row"><div class="lbl">${label}${sub ? `<small>${sub}</small>` : ''}</div><div class="sbar" role="img" aria-label="${esc(cap.replace(/<[^>]+>/g, ''))}">${segs}</div><div class="pct">${pct(impl, n)}%</div>
+    <div class="sbar-cap">${cap} &middot; ${n} total${od ? ` &middot; ${ICON_WARN} ${od} Overdue` : ''}</div></div>`;
+}
+
+function renderRulesetBars(rules) {
+  $('#rulesetBars').innerHTML = state.model.rulesets.map(s => stackBar(esc(s), s === 'VDR' ? 'Detection and Response' : s === 'VER' ? 'Evaluation and Reporting' : '', rules.filter(r => r.ruleset === s))).join('');
+}
+
+function renderForceBars(rules) {
+  const html = LEVELS.map(level => {
+    const forces = state.model.forces.filter(f => LEVEL_OF[f] === level);
+    const lr = rules.filter(r => r.level === level);
+    const due = level === 'Required' ? CONFIG.REQUIRED_DEADLINE : CONFIG.INTERNAL_TARGET;
+    const d = daysUntil(due);
+    const openN = lr.filter(r => r.isOpen).length;
+    let status;
+    if (d < 0) status = lr.length && openN === 0 ? `${dayWord(-d)} ago \u00B7 ${level === 'Required' ? 'Deadline met' : 'Target met'}` : `${dayWord(-d)} ago \u00B7 ${plural(lr.filter(r => r.overdue).length, 'rule')} overdue`;
+    else status = d === 0 ? 'Due today' : `${dayWord(d)} left`;
+    const bars = forces.map(f => stackBar(forceBadge(f), '', rules.filter(r => r.force === f))).join('');
+    return `<div class="force-group"><div class="fg-head"><b>${level}</b><span>Due ${esc(fmtLong(due))} &middot; ${status}</span></div><div class="sbars">${bars}</div></div>`;
+  }).join('');
+  $('#forceBars').innerHTML = html;
+}
+
+function renderGroupBars(rules) {
+  $('#groupBars').innerHTML = state.model.groups.map(g => stackBar(esc(g.name), esc(g.code), rules.filter(r => r.groupCode === g.code))).join('');
+}
+
+function ruleDetailHtml(r, full) {
+  const dueTxt = `${fmtLong(r.due)}${r.level === 'Required' ? ' (FedRAMP deadline)' : ' (internal target)'}`;
+  return `<div class="detail">
+    <h4>${esc(r.name || '(no Control Name)')}</h4>
+    <div class="d-id"><strong>${esc(r.id)}</strong> &middot; ${esc(r.groupName)} <span class="tag">${esc(r.pathTag)}</span></div>
+    <dl>
+      <dt>Force</dt><dd>${forceBadge(r.force)} <span style="color:var(--slate)">${esc(r.level)}</span></dd>
+      <dt>Status</dt><dd>${statusPill(r.status)} ${r.overdue ? overdueHtml() : ''}</dd>
+      <dt>Due date</dt><dd>${esc(dueTxt)}</dd>
+      <dt>Days remaining</dt><dd>${esc(daysRemainingText(r))}</dd>
+      ${r.blocker ? `<dt>Blocker</dt><dd>${esc(r.blocker)}</dd>` : (r.isOpen ? '<dt>Blocker</dt><dd><em>Not stated</em></dd>' : '')}
+      <dt>Contributor(s)</dt><dd>${esc(r.contributors.join(', ') || '\u2014')}</dd>
+      <dt>Tool</dt><dd>${r.tools.length ? r.tools.map(t => `<span class="sw" style="background:${toolColor(state.model, t)}"></span> ${esc(t)}`).join(' &nbsp;') : esc(NO_TOOL)}${r.tools.length > 1 ? ' <span style="color:var(--slate)">(all required)</span>' : ''}</dd>
+      ${full ? `<dt>Owner</dt><dd>${esc(r.owner || '\u2014')}</dd><dt>Domain</dt><dd>${esc(r.domain)}</dd><dt>Path</dt><dd>${esc(r.pathTag)}</dd><dt>Sheet row</dt><dd>${r.row}</dd>` : ''}
+    </dl>
+    <p class="stmt"><strong style="color:var(--slate);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em">Statement</strong><br>${esc(r.statement || '(no statement)')}</p>
+  </div>`;
+}
+
+function renderHeatmap(rules) {
+  const el = $('#heatmap');
+  if (!rules.length) { el.innerHTML = '<p class="sbar-empty">No rules match the current filters.</p>'; return; }
+  el.innerHTML = state.model.rulesets.filter(s => rules.some(r => r.ruleset === s)).map(s => {
+    const gs = state.model.groups.filter(g => g.ruleset === s && rules.some(r => r.groupCode === g.code));
+    return `<div class="hm-rs"><div class="hm-rs-title">${esc(s)} &middot; ${plural(rules.filter(r => r.ruleset === s).length, 'rule')}</div>` + gs.map(g => {
+      const gr = rules.filter(r => r.groupCode === g.code);
+      const impl = gr.filter(r => r.status === 'Implemented').length;
+      return `<div class="hm-group"><h4>${esc(g.name)} <span>&middot; ${impl} of ${gr.length} implemented</span></h4><div class="hm-cells">` + gr.map(r => {
+        const idx = state.model.rules.indexOf(r);
+        const short = r.validId ? r.id.split('-').slice(2).join('-') : r.id;
+        return `<button type="button" class="hm-cell st-${statusClass(r.status)}" data-rule="${idx}" aria-label="${esc(`${r.id} ${r.name}: ${r.force}, ${r.status}${r.overdue ? ', overdue' : ''}`)}">
+          <span class="hm-id">${esc(short)}</span>
+          <span class="hm-row"><span class="bw">${forceBadge(r.force, true)}</span><span class="hm-st">${statusIcon(r.status)}</span>${r.overdue ? `<span class="warn" title="Overdue">${ICON_WARN}</span>` : ''}</span>
+        </button>`;
+      }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  }).join('');
+}
+
+/* Tooltip & panel */
+function showTooltip(r, x, y) {
+  const tt = $('#tooltip');
+  tt.innerHTML = ruleDetailHtml(r, false);
+  tt.hidden = false;
+  const w = tt.offsetWidth, h = tt.offsetHeight;
+  let left = x + 16, top = y + 16;
+  if (left + w > window.innerWidth - 10) left = Math.max(10, x - w - 16);
+  if (top + h > window.innerHeight - 10) top = Math.max(10, window.innerHeight - h - 10);
+  tt.style.left = left + 'px'; tt.style.top = top + 'px';
+}
+function hideTooltip() { const tt = $('#tooltip'); if (tt) tt.hidden = true; }
+let lastFocus = null;
+function openPanel(r) {
+  lastFocus = document.activeElement;
+  $('#panelBody').innerHTML = ruleDetailHtml(r, true);
+  const p = $('#panel'); p.classList.add('open'); p.setAttribute('aria-hidden', 'false');
+  hideTooltip();
+  $('#panelClose').focus();
+}
+function closePanel() {
+  const p = $('#panel'); if (!p.classList.contains('open')) return;
+  p.classList.remove('open'); p.setAttribute('aria-hidden', 'true');
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* Burn-up */
+function renderBurnup() {
+  if (state.charts.burnup) { state.charts.burnup.destroy(); state.charts.burnup = null; }
+  const rs = state.filters.ruleset;
+  const snaps = state.history.snapshots.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const notes = [];
+  const ok = s => s && isIsoDate(s.date);
+  const val = s => {
+    if (rs === 'VDR') return s.vdr_total ? s.vdr_implemented / s.vdr_total * 100 : null;
+    if (rs === 'VER') return s.ver_total ? s.ver_implemented / s.ver_total * 100 : null;
+    if (rs) return null;
+    const t = (s.vdr_total || 0) + (s.ver_total || 0);
+    return t ? ((s.vdr_implemented || 0) + (s.ver_implemented || 0)) / t * 100 : null;
+  };
+  const actual = snaps.filter(ok).map(s => ({ x: isoToDay(s.date), y: val(s) })).filter(p => p.y !== null).map(p => ({ x: p.x, y: Math.round(p.y * 10) / 10 }));
+  const required = rs ? [] : snaps.filter(ok).filter(s => s.required_total).map(s => ({ x: isoToDay(s.date), y: Math.round(s.required_implemented / s.required_total * 1000) / 10 }));
+  const tReq = isoToDay(CONFIG.REQUIRED_DEADLINE), tInt = isoToDay(CONFIG.INTERNAL_TARGET), tGr = isoToDay(CONFIG.GRACE_PERIOD_END);
+  const latest = actual[actual.length - 1];
+  const pace = [];
+  if (latest && latest.x < tInt && latest.y < 100) pace.push({ x: latest.x, y: latest.y }, { x: tInt, y: 100 });
+  const xs = actual.map(p => p.x).concat([tReq, tInt, tGr]);
+  const xmin = Math.min(...xs) - 10, xmax = Math.max(...xs) + 10;
+
+  if (rs && rs !== 'VDR' && rs !== 'VER') notes.push(`History is stored for VDR and VER only, so there is no trend for ${esc(rs)}.`);
+  if (actual.length === 1) notes.push('<b>One snapshot so far.</b> The trend builds as snapshots accumulate: each time a spreadsheet is loaded, a snapshot is added for that day. No earlier history is invented.');
+  if (!actual.length && !(rs && rs !== 'VDR' && rs !== 'VER')) notes.push('No snapshots yet.');
+  if (latest && latest.x >= tInt && latest.y < 100) notes.push(`The internal target has passed; the required-pace line is not shown.`);
+  if (rs) notes.push(`Showing ${esc(rs)} only. The required-rules line is hidden because history stores required rules for VDR and VER combined.`);
+  const others = Object.keys(state.filters).filter(k => k !== 'ruleset' && state.filters[k]);
+  if (others.length) notes.push(`The trend follows the Ruleset filter only, because history is stored per ruleset; the ${others.map(k => FILTER_LABELS[k]).join(', ')} filter${others.length > 1 ? 's are' : ' is'} not applied here.`);
+  notes.push(`${plural(snaps.length, 'snapshot')} in history${snaps.length ? `, ${fmtLong(snaps[0].date)} to ${fmtLong(snaps[snaps.length - 1].date)}` : ''}.`);
+  $('#burnupNotes').innerHTML = notes.map(n => `<p class="note">${n}</p>`).join('');
+
+  const markers = [
+    { x: tReq, label: ['FedRAMP deadline', `${fmtShort(CONFIG.REQUIRED_DEADLINE)} \u00B7 required rules`] },
+    { x: tInt, label: ['Internal target', `${fmtShort(CONFIG.INTERNAL_TARGET)} \u00B7 remaining rules`] },
+    { x: tGr, label: ['Grace period ends', fmtShort(CONFIG.GRACE_PERIOD_END)] }
+  ];
+  const markerPlugin = {
+    id: 'markers',
+    afterDatasetsDraw(chart) {
+      const { ctx, chartArea: a, scales: { x } } = chart;
+      ctx.save();
+      markers.forEach((m, i) => {
+        const px = x.getPixelForValue(m.x);
+        if (px < a.left || px > a.right) return;
+        ctx.strokeStyle = '#9AA5B1'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#1F2933'; ctx.font = '600 11px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+        const right = px > a.left + (a.right - a.left) * 0.7;
+        ctx.textAlign = right ? 'right' : 'left';
+        const ox = right ? -6 : 6;
+        ctx.fillText(m.label[0], px + ox, a.bottom - 24);
+        ctx.fillStyle = '#52606D'; ctx.font = '11px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+        ctx.fillText(m.label[1], px + ox, a.bottom - 10);
+      });
+      ctx.restore();
+    }
+  };
+  const labelPlugin = {
+    id: 'pointLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      chart.data.datasets.forEach((ds, i) => {
+        if (!ds._labels) return;
+        const meta = chart.getDatasetMeta(i);
+        if (meta.hidden) return;
+        const n = meta.data.length;
+        meta.data.forEach((pt, j) => {
+          if (n > 10 && j !== n - 1) return;
+          ctx.save(); ctx.fillStyle = ds._labelColor; ctx.font = '700 12px -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText(`${ds.data[j].y}%`, pt.x + 9, pt.y + (ds._labelBelow ? 17 : 4)); ctx.restore();
+        });
+      });
+    }
+  };
+  const label = rs === 'VDR' ? 'VDR % implemented' : rs === 'VER' ? 'VER % implemented' : 'Overall % implemented (VDR + VER)';
+  const datasets = [
+    { label, data: actual, borderColor: '#1B4F8C', backgroundColor: '#1B4F8C', borderWidth: 3, pointRadius: 5, pointHoverRadius: 6, tension: 0, _labels: true, _labelColor: '#1B4F8C', _labelBelow: true }
+  ];
+  if (required.length) datasets.push({ label: 'Required rules % implemented (MUST, MUST NOT)', data: required, borderColor: '#0F2A47', backgroundColor: '#0F2A47', borderWidth: 2, borderDash: [], pointRadius: 5, pointStyle: 'rectRot', tension: 0, _labels: true, _labelColor: '#0F2A47' });
+  if (pace.length) datasets.push({ label: `Required pace to 100% by ${fmtShort(CONFIG.INTERNAL_TARGET)}`, data: pace, borderColor: '#9AA5B1', backgroundColor: '#9AA5B1', borderWidth: 2, borderDash: [7, 5], pointRadius: 0, tension: 0 });
+
+  state.charts.burnup = new Chart($('#burnup'), {
+    type: 'line',
+    data: { datasets },
+    plugins: [markerPlugin, labelPlugin],
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+      layout: { padding: { top: 14, right: 40 } },
+      clip: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 10, color: '#1F2933' } },
+        tooltip: { callbacks: { title: items => items.length ? fmtLong(dayToIso(items[0].parsed.x)) : '', label: c => `${c.dataset.label}: ${c.parsed.y}%` } }
+      },
+      scales: {
+        x: {
+          type: 'linear', min: xmin, max: xmax,
+          afterBuildTicks: scale => {
+            const ticks = []; const start = new Date(xmin * 86400000);
+            let y = start.getUTCFullYear(), m = start.getUTCMonth() + 1;
+            for (let k = 0; k < 36; k++) {
+              const d = Math.round(Date.UTC(y, m, 1) / 86400000);
+              if (d > xmax) break; if (d >= xmin) ticks.push({ value: d });
+              m++; if (m > 11) { m = 0; y++; }
+            }
+            scale.ticks = ticks;
+          },
+          ticks: { callback: v => { const iso = dayToIso(v); return `${MONTHS[+iso.slice(5, 7) - 1].slice(0, 3)} ${iso.slice(0, 4)}`; }, color: '#52606D' },
+          grid: { color: '#D9DEE4' }
+        },
+        y: { min: 0, max: 100, ticks: { callback: v => v + '%', stepSize: 25, color: '#52606D' }, grid: { color: '#D9DEE4' }, title: { display: true, text: '% implemented', color: '#52606D' } }
+      }
+    }
+  });
+}
+
+/* Gap table */
+const GAP_COLS = [
+  { k: 'id', label: 'Control ID' }, { k: 'name', label: 'Control Name' }, { k: 'group', label: 'Rule group' }, { k: 'force', label: 'Force' },
+  { k: 'status', label: 'Status' }, { k: 'blocker', label: 'Blocker' }, { k: 'owner', label: 'Owner' }, { k: 'contributors', label: 'Contributor(s)' },
+  { k: 'tools', label: 'Tool' }, { k: 'due', label: 'Due date' }, { k: 'days', label: 'Days remaining' }
+];
+function gapSortVal(r, k) {
+  switch (k) {
+    case 'id': return r.id; case 'name': return r.name.toLowerCase(); case 'group': return r.groupName;
+    case 'force': return state.model.forces.indexOf(r.force); case 'status': return state.model.statuses.indexOf(r.status);
+    case 'blocker': return r.blocker.toLowerCase(); case 'owner': return r.owner; case 'contributors': return r.contributors.join(', ');
+    case 'tools': return r.toolCombo; case 'due': return r.due; case 'days': return r.daysRemaining;
+  }
+}
+function defaultGapCompare(a, b) {
+  if (a.due !== b.due) return a.due < b.due ? -1 : 1;
+  const ra = a.level === 'Required' ? 0 : 1, rb = b.level === 'Required' ? 0 : 1;
+  if (ra !== rb) return ra - rb;
+  const fa = state.model.forces.indexOf(a.force), fb = state.model.forces.indexOf(b.force);
+  if (fa !== fb) return fa - fb;
+  const sa = state.model.statuses.indexOf(a.status), sb = state.model.statuses.indexOf(b.status);
+  if (sa !== sb) return sb - sa;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+function gapRows(rules) {
+  let rows = rules.filter(r => r.isOpen);
+  const q = state.gapSearch.trim().toLowerCase();
+  if (q) rows = rows.filter(r => [r.id, r.name, r.groupName, r.force, r.status, r.blocker, r.owner, r.contributors.join(', '), r.toolCombo, fmtLong(r.due), daysRemainingText(r), r.pathTag, r.statement].join(' \u2002 ').toLowerCase().includes(q));
+  rows = rows.slice().sort(defaultGapCompare);
+  if (state.gapSort) {
+    const { k, dir } = state.gapSort;
+    rows.sort((a, b) => { const va = gapSortVal(a, k), vb = gapSortVal(b, k); return (va < vb ? -1 : va > vb ? 1 : 0) * dir || defaultGapCompare(a, b); });
+  }
+  return rows;
+}
+function renderGapTable(rules) {
+  const allOpen = rules.filter(r => r.isOpen).length;
+  const rows = gapRows(rules);
+  $('#gapTable thead').innerHTML = '<tr>' + GAP_COLS.map(c => {
+    const s = state.gapSort && state.gapSort.k === c.k ? state.gapSort.dir : 0;
+    return `<th scope="col" aria-sort="${s === 1 ? 'ascending' : s === -1 ? 'descending' : 'none'}"><button type="button" data-sort="${c.k}">${esc(c.label)} <span class="arrow">${s === 1 ? '\u25B2' : s === -1 ? '\u25BC' : '\u2195'}</span></button></th>`;
+  }).join('') + '</tr>';
+  $('#gapTable tbody').innerHTML = rows.length ? rows.map(r => {
+    const idx = state.model.rules.indexOf(r);
+    return `<tr data-rule="${idx}" tabindex="0">
+      <td class="nowrap"><strong>${esc(r.id)}</strong><br><span class="tag">${esc(r.pathTag)}</span></td>
+      <td>${esc(r.name)}</td><td>${esc(r.groupName)}</td><td>${forceBadge(r.force)}</td>
+      <td class="nowrap">${statusPill(r.status)}${r.overdue ? '<br>' + overdueHtml() : ''}</td>
+      <td class="blk">${r.blocker ? esc(r.blocker) : '<em>Not stated</em>'}</td>
+      <td>${esc(r.owner)}</td><td>${esc(r.contributors.join(', '))}</td><td class="nowrap">${esc(r.toolCombo)}</td>
+      <td class="nowrap">${esc(fmtLong(r.due))}</td><td class="nowrap">${r.overdue ? '<strong>' : ''}${esc(daysRemainingText(r))}${r.overdue ? '</strong>' : ''}</td></tr>`;
+  }).join('') : `<tr class="empty-row"><td colspan="${GAP_COLS.length}">${allOpen ? 'No open rules match the search.' : 'No open rules in the current view: everything shown is implemented.'}</td></tr>`;
+  $('#gapCount').textContent = `${plural(rows.length, 'open rule')}${rows.length !== allOpen ? ` of ${allOpen}` : ''}`;
+}
+function downloadCsv() {
+  const rows = gapRows(filterRules(state.model.rules));
+  const cell = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const head = ['Control ID', 'Control Name', 'Rule group', 'Path', 'Force', 'Requirement level', 'Status', 'Overdue', 'Blocker', 'Owner', 'Contributor(s)', 'Tool', 'Due date', 'Days remaining', 'Statement'];
+  const lines = [head.map(cell).join(',')].concat(rows.map(r => [r.id, r.name, r.groupName, r.pathTag, r.force, r.level, r.status, r.overdue ? 'Overdue' : '', r.blocker, r.owner, r.contributors.join(', '), r.toolCombo, r.due, daysRemainingText(r), r.statement].map(cell).join(',')));
+  downloadBlob('\uFEFF' + lines.join('\r\n'), `Northgate-VDR-VER-gap-table-${todayIso()}.csv`, 'text/csv;charset=utf-8');
+}
+
+/* Tool ROI */
+function renderToolTiles(rules) {
+  const n = rules.length;
+  $('#toolTiles').innerHTML = state.model.tools.map(t => {
+    const s = toolStats(rules, t);
+    return `<div class="card tool-tile" style="border-top-color:${toolColor(state.model, t)}">
+      <div class="tt-name"><span class="sw" style="background:${toolColor(state.model, t)}"></span>${esc(t)}</div>
+      <div class="tt-stats">
+        <div><b>${s.covered.length}</b><span>${s.covered.length === 1 ? 'rule' : 'rules'} covered &middot; ${pctTxt(s.covered.length, n)} of ${n}</span></div>
+        <div><b>${s.sole.length}</b><span>sole coverage (only tool listed)</span></div>
+        <div><b>${s.joint.length}</b><span>jointly covered (needed with other tools)</span></div>
+      </div></div>`;
+  }).join('') || '<p class="sbar-empty">No tools listed.</p>';
+}
+function affectedTable(list) {
+  if (!list.length) return '<p class="note">None.</p>';
+  return `<div class="tbl-wrap"><table><thead><tr><th>Control ID</th><th>Control Name</th><th>Rule group</th><th>Force</th></tr></thead><tbody>${list.map(r => `<tr><td class="nowrap">${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.groupName)}</td><td>${forceBadge(r.force)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function baRow(label, before, after, total) {
+  if (!total) return `<div class="ba-row"><span class="ba-lbl">${esc(label)}</span><span class="note" style="margin:0">No rules</span></div>`;
+  const pb = pct(before, total), pa = pct(after, total);
+  const fill = (cls, p, txt) => p >= 30 ? `<div class="ba-fill ${cls}" style="width:${p}%">${txt}</div>` : `<div class="ba-fill ${cls}" style="width:${p}%"></div><span class="ba-out" style="left:${p}%">${txt}</span>`;
+  return `<div class="ba-row"><span class="ba-lbl">${esc(label)}</span><div class="ba-bars">
+    <div class="ba-track" title="Now: ${before} of ${total}">${fill('before', pb, `Now ${pb}% (${before})`)}</div>
+    <div class="ba-track" title="Without the tool: ${after} of ${total}">${fill('after', pa, `Without ${pa}% (${after})`)}</div></div></div>`;
+}
+function renderLost(rules) {
+  const n = rules.length;
+  const satisfied = rr => rr.filter(r => r.tools.length).length;
+  $('#lostCards').innerHTML = state.model.tools.map(t => {
+    const s = toolStats(rules, t);
+    const lostIds = new Set(s.lost);
+    const rsParts = state.model.rulesets.map(rs => `<div><b>${s.lost.filter(r => r.ruleset === rs).length}</b>${esc(rs)} rules lost</div>`).join('');
+    const ba = [baRow('Overall', satisfied(rules), satisfied(rules.filter(r => !lostIds.has(r))), n)]
+      .concat(state.model.rulesets.map(rs => { const rr = rules.filter(r => r.ruleset === rs); return baRow(rs, satisfied(rr), satisfied(rr.filter(r => !lostIds.has(r))), rr.length); })).join('');
+    return `<div class="card lost-card">
+      <div class="lc-head"><span class="sw" style="background:${toolColor(state.model, t)}"></span>Without ${esc(t)}</div>
+      <div class="lc-big">${s.lost.length} <small>of ${plural(n, 'rule')} (${pctTxt(s.lost.length, n)}) no longer satisfied</small></div>
+      <p class="lc-line"><strong>${plural(s.lostRequired.length, 'required rule')}</strong> (MUST or MUST NOT) among them</p>
+      <p class="lc-line" style="color:var(--slate)">${s.sole.length} sole coverage + ${s.joint.length} jointly covered &middot; ${s.lostImplemented.length} of these are implemented today</p>
+      <div class="lc-split">${rsParts}</div>
+      <div style="font-size:.78rem;color:var(--slate);font-weight:650;text-transform:uppercase;letter-spacing:.05em">Rules satisfied by the tool set: now vs. without ${esc(t)}</div>
+      <div class="ba">${ba}</div>
+      <details class="aff"><summary>Show the ${plural(s.lost.length, 'affected rule')}</summary>
+        <h5>Sole coverage (${s.sole.length}): ${esc(t)} is the only tool listed</h5>${affectedTable(s.sole)}
+        <h5>Jointly covered (${s.joint.length}): ${esc(t)} is needed alongside other tools</h5>${affectedTable(s.joint)}
+      </details></div>`;
+  }).join('');
+}
+function renderToolBars(rules) {
+  if (state.charts.toolBars) { state.charts.toolBars.destroy(); state.charts.toolBars = null; }
+  const tools = state.model.tools;
+  const rss = state.model.rulesets;
+  const colors = tools.map(t => toolColor(state.model, t));
+  const datasets = rss.map((rs, i) => ({
+    label: rs, data: tools.map(t => rules.filter(r => r.ruleset === rs && r.tools.includes(t)).length),
+    backgroundColor: i === 0 ? colors : '#FFFFFF', borderColor: colors, borderWidth: 2, borderSkipped: false, borderRadius: 3,
+    barPercentage: .82, categoryPercentage: .7
+  }));
+  $('#toolBarsHint').textContent = rss.length === 2 ? `Solid bars = ${rss[0]}, outlined bars = ${rss[1]}. Bar colors match each tool.` : `Solid bars = ${rss[0]}; outlined bars = ${rss.slice(1).join(', ')}.`;
+  const valuePlugin = {
+    id: 'barValues',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      chart.data.datasets.forEach((ds, i) => {
+        const meta = chart.getDatasetMeta(i); if (meta.hidden) return;
+        meta.data.forEach((bar, j) => {
+          ctx.save(); ctx.fillStyle = '#1F2933'; ctx.textAlign = 'center';
+          ctx.font = '700 12px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+          ctx.fillText(String(ds.data[j]), bar.x, bar.y - 18);
+          ctx.font = '11px -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; ctx.fillStyle = '#52606D';
+          ctx.fillText(ds.label, bar.x, bar.y - 5);
+          ctx.restore();
+        });
+      });
+    }
+  };
+  const max = Math.max(1, ...datasets.flatMap(d => d.data));
+  state.charts.toolBars = new Chart($('#toolBars'), {
+    type: 'bar', data: { labels: tools, datasets }, plugins: [valuePlugin],
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      layout: { padding: { top: 10 } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y} rules need ${c.label}` } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#1F2933', font: { weight: '600', size: 13 } } },
+        y: { beginAtZero: true, suggestedMax: Math.ceil(max * 1.25), ticks: { precision: 0, color: '#52606D' }, grid: { color: '#D9DEE4' }, title: { display: true, text: 'Rules covered', color: '#52606D' } }
+      }
+    }
+  });
+}
+function renderToolImpl(rules) {
+  $('#toolImpl').innerHTML = state.model.tools.map(t => {
+    const rr = rules.filter(r => r.tools.includes(t));
+    return stackBar(`<span class="sw" style="background:${toolColor(state.model, t)}"></span> ${esc(t)}`, `${rr.filter(r => r.isOpen).length} open of ${rr.length}`, rr);
+  }).join('') + '<p class="note">Percent on the right = share of the tool\u2019s rules that are Implemented.</p>';
+}
+function renderMatrix(rules) {
+  const groups = state.model.groups;
+  const combos = state.model.combos.filter(c => rules.some(r => r.toolCombo === c));
+  if (!combos.length) { $('#matrix').innerHTML = '<tbody><tr class="empty-row"><td>No rules match the current filters.</td></tr></tbody>'; return; }
+  const cnt = (c, g) => rules.filter(r => r.toolCombo === c && r.groupCode === g).length;
+  const max = Math.max(1, ...combos.flatMap(c => groups.map(g => cnt(c, g.code))));
+  const steps = [['#EDF3FA', '#1F2933'], ['#C9DDF2', '#1F2933'], ['#6FA3D8', '#1F2933'], ['#2F6FB5', '#FFFFFF'], ['#1B4F8C', '#FFFFFF']];
+  const shade = v => { if (!v) return 'background:#FFFFFF;color:#52606D;font-weight:400'; const i = Math.min(4, Math.ceil(v / max * 5) - 1); return `background:${steps[i][0]};color:${steps[i][1]}`; };
+  const head = `<thead><tr><th>Tool combination</th>${groups.map(g => `<th class="c">${esc(g.name)}<span class="mx-tag">${esc(g.code)}</span></th>`).join('')}<th class="c">Total</th></tr></thead>`;
+  const body = combos.map(c => {
+    const n = c === NO_TOOL ? 0 : c.split(', ').length;
+    const kind = n === 1 ? 'Single point of dependency' : n > 1 ? `Joint dependency: all ${n} needed` : 'No tool';
+    const sw = c === NO_TOOL ? '' : c.split(', ').map(t => `<span class="sw" style="background:${toolColor(state.model, t)}"></span>`).join(' ');
+    return `<tr><td class="rl">${sw} <strong>${esc(c)}</strong><span class="mx-tag">${kind}</span></td>${groups.map(g => { const v = cnt(c, g.code); return `<td class="num" style="${shade(v)}">${v}</td>`; }).join('')}<td class="tot">${rules.filter(r => r.toolCombo === c).length}</td></tr>`;
+  }).join('');
+  const foot = `<tr><td class="rl"><strong>Total</strong></td>${groups.map(g => `<td class="tot">${rules.filter(r => r.groupCode === g.code).length}</td>`).join('')}<td class="tot">${rules.length}</td></tr>`;
+  $('#matrix').innerHTML = head + '<tbody>' + body + foot + '</tbody>';
+}
+function renderCost(rules) {
+  const cost = CONFIG.TOOL_ANNUAL_COST || {};
+  const entries = Object.keys(cost).filter(k => typeof cost[k] === 'number' && isFinite(cost[k]));
+  const card = $('#costCard');
+  if (!entries.length) { card.hidden = true; return; }
+  card.hidden = false;
+  const money = v => '$' + Math.round(v).toLocaleString('en-US');
+  $('#costTable').innerHTML = '<thead><tr><th>Tool</th><th>Annual cost</th><th>Rules covered</th><th>Cost per rule covered</th><th>Sole-coverage rules</th></tr></thead><tbody>' +
+    entries.map(t => { const s = toolStats(rules, t); return `<tr><td><strong>${esc(t)}</strong></td><td>${money(cost[t])}</td><td>${s.covered.length}</td><td>${s.covered.length ? money(cost[t] / s.covered.length) : '\u2014'}</td><td>${s.sole.length}</td></tr>`; }).join('') + '</tbody>';
+}
+
+/* Data notes & footer */
+function renderDataNotes() {
+  const m = state.model;
+  const sevOrder = { critical: 0, warning: 1, info: 2 };
+  const sevLabel = { critical: 'Required rule not implemented', warning: 'Check', info: 'Note' };
+  const flags = m.flags.concat(state.configNotes).slice().sort((a, b) => sevOrder[a.sev] - sevOrder[b.sev]);
+  const allPass = m.checks.every(c => c.pass);
+  $('#dataNotesBody').innerHTML = `
+    <h4>Source</h4><ul><li>File: <strong>${esc(state.meta.filename || m.filename)}</strong>${state.meta.updated ? `, ${esc(state.meta.source === 'build' ? 'embedded' : 'loaded')} ${esc(fmtDateTime(state.meta.updated))}` : ''}. Sheet: "${esc(m.sheetName)}". ${plural(m.rules.length, 'rule')}; every row is an applicable rule and counts in every denominator.</li>
+    <li>"Today" for all countdowns and overdue flags: ${esc(fmtLong(todayIso()))}${isIsoDate(CONFIG.AS_OF_DATE) ? ' (fixed by AS_OF_DATE)' : ' (viewer\u2019s date)'}. Due dates: required rules ${esc(fmtLong(CONFIG.REQUIRED_DEADLINE))}; recommended and optional rules ${esc(fmtLong(CONFIG.INTERNAL_TARGET))}.</li>
+    <li>Loaded spreadsheets stay in this browser tab only. Nothing is stored in cookies or local storage; use Save updated dashboard to keep a copy.</li></ul>
+    <h4>Cleaning steps applied</h4><ul>${m.cleaning.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+    <h4>Flagged issues (${flags.length})</h4>${flags.length ? `<ul>${flags.map(f => `<li><span class="sev">${f.sev === 'critical' ? ICON_WARN + ' ' : ''}${sevLabel[f.sev]}:</span> ${esc(f.text)}</li>`).join('')}</ul>` : '<ul><li>No issues flagged: no duplicate Control IDs, blank Phase or Tool cells, malformed IDs, missing or unrecognized force values, unexpected Phase values, or open rules without a blocker. All required (MUST and MUST NOT) rules are implemented.</li></ul>'}
+    <h4>Reconciliation checks: ${allPass ? 'all passed' : `${m.checks.filter(c => !c.pass).length} failed`}</h4>
+    <ul>${m.checks.map(c => `<li>${c.pass ? '\u2713 Pass' : `${ICON_WARN} <strong>Fail</strong>`}: ${esc(c.name)} <span style="color:var(--slate)">(${esc(c.detail)})</span></li>`).join('')}</ul>
+    <h4>Trend history</h4><ul><li>${plural(state.history.snapshots.length, 'snapshot')} stored in this file. Each load adds or replaces the snapshot for that day; history is stored per ruleset (VDR, VER) plus required rules overall.</li></ul>
+    <details><summary style="cursor:pointer;margin-top:12px;font-weight:650;color:var(--deep)">Parsed force for every rule (${m.rules.length})</summary>
+      <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Row</th><th>Control ID</th><th>Force</th><th>Level</th><th>Status</th></tr></thead><tbody>${m.rules.map(r => `<tr><td>${r.row}</td><td>${esc(r.id)}</td><td>${esc(r.force)}</td><td>${esc(r.level)}</td><td>${esc(r.status)}</td></tr>`).join('')}</tbody></table></div>
+    </details>`;
+}
+function renderFooter() {
+  const credit = (CONFIG.AUTHOR_CREDIT || '').trim();
+  $('#disclaimer').innerHTML = 'Northgate Cloud Services is a fictional company. Sample data for a portfolio project; it does not describe a real environment.' + (credit ? ` ${esc(credit)}${/[.!?]$/.test(credit) ? '' : '.'}` : '');
+}
+
+/* ---------- History ---------- */
+function upsertSnapshot(date) {
+  const snap = Object.assign({ date }, snapshotOf(state.model));
+  state.history.snapshots = state.history.snapshots.filter(s => s.date !== date).concat([snap]).sort((a, b) => a.date < b.date ? -1 : 1);
+  state.history.workbookSnapshotDate = date;
+}
+
+/* ---------- Load / save ---------- */
+function b64ToBytes(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+function bytesToB64(bytes) { let s = ''; const CH = 0x8000; for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH)); return btoa(s); }
+function showError(msg) { $('#errorText').innerHTML = `<strong>${ICON_WARN} The spreadsheet was not loaded.</strong> ${esc(msg)} The dashboard still shows the previous data.`; $('#errorBox').hidden = false; $('#errorBox').scrollIntoView({ block: 'nearest' }); }
+async function handleFile(file) {
+  if (!file) return;
+  $('#errorBox').hidden = true;
+  let bytes;
+  try { bytes = new Uint8Array(await file.arrayBuffer()); } catch (e) { showError('The file could not be read.'); return; }
+  let wb;
+  try { wb = XLSX.read(bytes, { type: 'array' }); } catch (e) { showError(`"${file.name}" could not be opened as an Excel workbook (.xlsx).`); return; }
+  let res;
+  try { res = buildModel(wb, file.name); } catch (e) { showError(`"${file.name}" could not be processed (${e.message}).`); return; }
+  if (!res.ok) { showError(res.error); return; }
+  state.model = res.model;
+  state.workbookB64 = bytesToB64(bytes);
+  state.meta = { filename: file.name, updated: new Date().toISOString(), source: 'loaded' };
+  upsertSnapshot(todayIso());
+  Object.keys(state.filters).forEach(k => { state.filters[k] = ''; });
+  state.gapSort = null; state.gapSearch = ''; $('#gapSearch').value = '';
+  buildFilterOptions();
+  renderAll();
+  $('#loadBannerText').innerHTML = `Showing <strong>${esc(file.name)}</strong>, loaded ${esc(fmtDateTime(state.meta.updated))}. Not saved yet. Click <strong>Save updated dashboard</strong> to keep or share this version.`;
+  $('#loadBanner').hidden = false;
+}
+function jsonForScript(o) { return JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026'); }
+function replaceScript(html, id, content) {
+  const re = new RegExp('(<script id="' + id + '"[^>]*>)[\\s\\S]*?(<\\/script>)');
+  if (!re.test(html)) throw new Error('Embedded data block "' + id + '" not found.');
+  return html.replace(re, (m, a, b) => a + content + b);
+}
+function buildSavedHtml() {
+  let html = PRISTINE_HTML;
+  html = replaceScript(html, 'ng-workbook', state.workbookB64);
+  html = replaceScript(html, 'ng-meta', jsonForScript(Object.assign({}, state.meta, { saved: new Date().toISOString() })));
+  html = replaceScript(html, 'ng-history', jsonForScript(state.history));
+  return html;
+}
+function downloadBlob(content, name, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function saveDashboard() {
+  try {
+    downloadBlob(buildSavedHtml(), `Northgate-VDR-VER-dashboard-${todayIso()}.html`, 'text/html;charset=utf-8');
+    if (!$('#loadBanner').hidden) $('#loadBannerText').innerHTML = `Saved <strong>Northgate-VDR-VER-dashboard-${esc(todayIso())}.html</strong> with <strong>${esc(state.meta.filename)}</strong> and ${plural(state.history.snapshots.length, 'trend snapshot')}. Open or share that file to see this version.`;
+  } catch (e) { showError('The updated dashboard could not be saved (' + e.message + ').'); }
+}
+
+/* ---------- Events ---------- */
+function bindEvents() {
+  $('#btnLoad').addEventListener('click', () => $('#fileInput').click());
+  $('#fileInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; handleFile(f); });
+  $('#btnSave').addEventListener('click', saveDashboard);
+  $('#btnPrint').addEventListener('click', () => window.print());
+  $('#btnCsv').addEventListener('click', downloadCsv);
+  $('#btnReset').addEventListener('click', () => { Object.keys(state.filters).forEach(k => { state.filters[k] = ''; }); syncFilterControls(); renderAll(); });
+  $$('select[data-filter]').forEach(s => s.addEventListener('change', () => { state.filters[s.dataset.filter] = s.value; renderAll(); }));
+  $('#chips').addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (!b) return; state.filters[b.dataset.chip] = ''; syncFilterControls(); renderAll(); });
+  $$('[data-dismiss]').forEach(b => b.addEventListener('click', () => { $('#' + b.dataset.dismiss).hidden = true; }));
+  $('#gapSearch').addEventListener('input', e => { state.gapSearch = e.target.value; renderGapTable(filterRules(state.model.rules)); });
+  $('#gapTable thead').addEventListener('click', e => {
+    const b = e.target.closest('[data-sort]'); if (!b) return;
+    const k = b.dataset.sort;
+    if (!state.gapSort || state.gapSort.k !== k) state.gapSort = { k, dir: 1 };
+    else if (state.gapSort.dir === 1) state.gapSort.dir = -1;
+    else state.gapSort = null;
+    renderGapTable(filterRules(state.model.rules));
+  });
+  const ruleFrom = el => { const n = el && el.closest('[data-rule]'); return n ? state.model.rules[+n.dataset.rule] : null; };
+  document.addEventListener('mouseover', e => { const r = ruleFrom(e.target); if (r && e.target.closest('.hm-cell')) showTooltip(r, e.clientX, e.clientY); });
+  document.addEventListener('mousemove', e => { if ($('#tooltip').hidden) return; const r = ruleFrom(e.target); if (r && e.target.closest('.hm-cell')) showTooltip(r, e.clientX, e.clientY); else hideTooltip(); });
+  document.addEventListener('focusin', e => { const c = e.target.closest && e.target.closest('.hm-cell'); if (c) { const b = c.getBoundingClientRect(); showTooltip(ruleFrom(c), b.right, b.top); } else hideTooltip(); });
+  document.addEventListener('click', e => { const r = ruleFrom(e.target); if (r && (e.target.closest('.hm-cell') || e.target.closest('#gapTable tbody tr'))) openPanel(r); });
+  $('#gapTable tbody').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const r = ruleFrom(e.target); if (r) { e.preventDefault(); openPanel(r); } } });
+  $('#panelClose').addEventListener('click', closePanel);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePanel(); hideTooltip(); } });
+  let dragDepth = 0;
+  const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+  window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; $('#drop').hidden = false; });
+  window.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('#drop').hidden = true; });
+  window.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $('#drop').hidden = true; handleFile(e.dataTransfer.files[0]); });
+  window.addEventListener('beforeprint', () => { Object.values(state.charts).forEach(c => c && c.resize()); });
+  window.addEventListener('afterprint', () => { Object.values(state.charts).forEach(c => c && c.resize()); });
+}
+
+/* ---------- Init ---------- */
+function init() {
+  Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  Chart.defaults.color = '#52606D';
+  ['REQUIRED_DEADLINE', 'INTERNAL_TARGET', 'GRACE_PERIOD_END'].forEach(k => { if (!isIsoDate(CONFIG[k])) state.configNotes.push({ sev: 'warning', text: `CONFIG.${k} "${CONFIG[k]}" is not a valid YYYY-MM-DD date.` }); });
+  if (CONFIG.AS_OF_DATE && !isIsoDate(CONFIG.AS_OF_DATE)) state.configNotes.push({ sev: 'warning', text: `CONFIG.AS_OF_DATE "${CONFIG.AS_OF_DATE}" is not a valid date, so the viewer's real date is used.` });
+  try { state.meta = JSON.parse($('#ng-meta').textContent) || {}; } catch (e) { state.meta = {}; }
+  try {
+    const h = JSON.parse($('#ng-history').textContent);
+    state.history = { snapshots: Array.isArray(h.snapshots) ? h.snapshots.filter(s => s && isIsoDate(s.date)) : [], workbookSnapshotDate: isIsoDate(h.workbookSnapshotDate) ? h.workbookSnapshotDate : null };
+  } catch (e) { state.history = { snapshots: [], workbookSnapshotDate: null }; }
+  bindEvents();
+  state.workbookB64 = $('#ng-workbook').textContent.trim();
+  let res;
+  try { res = buildModel(XLSX.read(b64ToBytes(state.workbookB64), { type: 'array' }), state.meta.filename || 'embedded workbook'); }
+  catch (e) { res = { ok: false, error: e.message }; }
+  if (!res.ok) { document.querySelector('main').innerHTML = `<div class="msg" role="alert"><div class="msg-body"><strong>The embedded workbook could not be read.</strong> ${esc(res.error)} Use Load spreadsheet to load the workbook.</div></div>`; $('#errorBox').hidden = true; return; }
+  state.model = res.model;
+  upsertSnapshot(state.history.workbookSnapshotDate || todayIso());
+  buildFilterOptions();
+  renderAll();
+}
+init();
+</script>
+</body>
+</html>
