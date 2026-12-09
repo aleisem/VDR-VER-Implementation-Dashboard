@@ -8,7 +8,7 @@ A single-file executive dashboard that tracks implementation of the FedRAMP 2026
 
 > **Portfolio project.** Northgate Cloud Services is a fictional company. The workbook is sample data and does not describe a real environment. Built by A McGowan.
 
-![Dashboard overview](docs/dashboard-overview.png)
+![Dashboard overview](/dashboard-overview.png)
 
 ## Quick start
 
