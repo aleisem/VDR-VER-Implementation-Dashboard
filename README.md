@@ -100,7 +100,7 @@ The config block is at the top of `dashboard_template.html`. Edit it, then rebui
 | `GRACE_PERIOD_END` | `2027-03-07` | End of FedRAMP's automatic grace period |
 | `AS_OF_DATE` | `2026-12-09` | Date treated as "today" for all countdowns. Set it to `null` to use the viewer's real date. |
 | `TOOL_ANNUAL_COST` | `{}` | Optional annual cost per tool, e.g. `{"Wiz": 0, "Paramify": 0, "Slack": 0}`. When it is empty, the cost view is hidden. |
-| `AUTHOR_CREDIT` | `Built by Priority One Consulting` | Footer credit. Leave it empty to hide the credit. |
+| `AUTHOR_CREDIT` | `Built by A McGowan` | Footer credit. Leave it empty to hide the credit. |
 
 ## Data integrity
 
