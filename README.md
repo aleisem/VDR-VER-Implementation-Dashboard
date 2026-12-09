@@ -63,7 +63,6 @@ Due dates follow from the force: MUST and MUST NOT rules are due on the FedRAMP 
 | `build_dashboard.py` | Build script. It embeds the workbook, the trend history, and the vendored libraries into the template. It contains no data logic. |
 | `vendor/` | Vendored [SheetJS](https://sheetjs.com) (`xlsx.mini.min.js`, Apache-2.0) and [Chart.js](https://www.chartjs.org) 4.4.1 (`chart.umd.min.js`, MIT). |
 | `Northgate-Cloud-Services-VDR-VER-Requirements.xlsx` | Sample source workbook. |
-| `Northgate-VDR-VER-Dashboard-Master-Prompt.md` | The project specification. |
 | `docs/` | README assets. |
 
 ## Building from source
