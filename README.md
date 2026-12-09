@@ -6,7 +6,7 @@ A single-file executive dashboard that tracks implementation of the FedRAMP 2026
 2. Are the remaining rules on track for the January 1, 2027 internal target, and where are the gaps?
 3. What do our tools (Wiz, Paramify, and Slack) cover, and what coverage would we lose without each one?
 
-> **Portfolio project.** Northgate Cloud Services is a fictional company. The workbook is sample data and does not describe a real environment. Built by Priority One Consulting.
+> **Portfolio project.** Northgate Cloud Services is a fictional company. The workbook is sample data and does not describe a real environment. Built by A McGowan.
 
 ![Dashboard overview](docs/dashboard-overview.png)
 
